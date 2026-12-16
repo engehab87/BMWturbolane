@@ -155,7 +155,7 @@
       align-items: center;
       overflow-y: auto;
       padding: 18px;
-      background-image: linear-gradient(to bottom, rgba(3,6,18,0.30), rgba(3,6,18,0.62)), url('bmw-m4-showroom.png');
+      background-image: linear-gradient(to bottom, rgba(3,6,18,0.30), rgba(3,6,18,0.62)), url('bmw-m4-showroom.webp');
       background-size: cover;
       background-position: center;
     }
@@ -181,7 +181,7 @@
       flex-direction: column;
       justify-content: center;
       text-align: center;
-      background-image: linear-gradient(to bottom, rgba(4,6,18,0.55), rgba(4,6,18,0.78)), url('bmw-m4-neon.png');
+      background-image: linear-gradient(to bottom, rgba(4,6,18,0.55), rgba(4,6,18,0.78)), url('bmw-m4-neon.webp');
       background-size: cover;
       background-position: center;
     }
@@ -557,21 +557,27 @@
       display: none;
       justify-content: space-between;
       align-items: flex-end;
-      gap: 10px;
+      gap: var(--touch-gap);
       z-index: 15;
       pointer-events: none;
+      /* Button sizes follow the viewport so the whole row fits a phone screen,
+         and the vh cap keeps the row short on landscape phones. */
+      --touch-gap: clamp(4px, 1.5vw, 10px);
+      --touch-lg: min(clamp(46px, 13.5vw, 86px), 14vh);
+      --touch-md: calc(var(--touch-lg) * 0.84);
+      --touch-sm: max(40px, calc(var(--touch-lg) * 0.65));
     }
-    .touch-group { display: flex; gap: 10px; pointer-events: none; }
+    .touch-group { display: flex; gap: var(--touch-gap); align-items: flex-end; pointer-events: none; }
     .touch-btn {
       pointer-events: auto;
-      width: 72px;
-      height: 72px;
+      width: var(--touch-md);
+      height: var(--touch-md);
       border-radius: 16px;
       border: 1px solid rgba(255,255,255,0.2);
       background: rgba(255,255,255,0.09);
       color: #fff;
       font-weight: 800;
-      font-size: 14px;
+      font-size: clamp(10px, 3.4vw, 14px);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -581,24 +587,24 @@
       touch-action: manipulation;
     }
     .touch-btn.gas {
-      width: 86px;
-      height: 86px;
+      width: var(--touch-lg);
+      height: var(--touch-lg);
       background: rgba(77, 212, 255, 0.18);
       border-color: rgba(77, 212, 255, 0.45);
       color: #a7ecff;
     }
     .touch-btn.brake {
-      width: 86px;
-      height: 86px;
+      width: var(--touch-lg);
+      height: var(--touch-lg);
       background: rgba(255, 107, 107, 0.14);
       border-color: rgba(255, 107, 107, 0.45);
       color: #ffb3b3;
     }
     .touch-btn.horn {
-      width: 56px;
-      height: 56px;
+      width: var(--touch-sm);
+      height: var(--touch-sm);
       border-radius: 50%;
-      font-size: 10px;
+      font-size: clamp(8px, 2.4vw, 10px);
       background: rgba(255, 219, 107, 0.14);
       border-color: rgba(255, 219, 107, 0.45);
       color: #ffe7a1;
@@ -612,10 +618,6 @@
     }
     @media (pointer: coarse) and (max-width: 480px) {
       .touch-controls { left: 8px; right: 8px; bottom: 10px; }
-      .touch-group { gap: 8px; }
-      .touch-btn { width: 60px; height: 60px; font-size: 12px; }
-      .touch-btn.gas, .touch-btn.brake { width: 72px; height: 72px; }
-      .touch-btn.horn { width: 48px; height: 48px; font-size: 9px; }
     }
 
     .corner-note {
