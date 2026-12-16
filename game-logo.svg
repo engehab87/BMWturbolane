@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 232" role="img" aria-label="BMW Turbo Lane logo">
+  <title>BMW Turbo Lane</title>
+  <defs>
+    <linearGradient id="wordGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#bfeaff"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- BMW roundel -->
+  <g transform="translate(98,108)">
+    <circle r="80" fill="#0a0c10" stroke="#d7dee9" stroke-width="3"/>
+    <circle r="60" fill="#f2f5f8"/>
+    <path d="M0,0 L-60,0 A60,60 0 0,0 0,-60 Z" fill="#1c69d4"/>
+    <path d="M0,0 L60,0 A60,60 0 0,1 0,60 Z" fill="#1c69d4"/>
+    <circle r="60" fill="none" stroke="#0a0c10" stroke-width="2"/>
+    <circle r="80" fill="none" stroke="#000000" stroke-width="1" opacity="0.35"/>
+    <text x="-40" y="-58" text-anchor="middle" font-family="Arial, sans-serif" font-size="19" font-weight="bold" fill="#e8eef7">B</text>
+    <text x="0" y="-64" text-anchor="middle" font-family="Arial, sans-serif" font-size="19" font-weight="bold" fill="#e8eef7">M</text>
+    <text x="40" y="-58" text-anchor="middle" font-family="Arial, sans-serif" font-size="19" font-weight="bold" fill="#e8eef7">W</text>
+  </g>
+
+  <!-- M stripes -->
+  <polygon points="198,138 222,138 240,64 216,64" fill="#56c8f5"/>
+  <polygon points="234,138 258,138 276,64 252,64" fill="#1d4fa3"/>
+  <polygon points="270,138 294,138 312,64 288,64" fill="#e81f3f"/>
+
+  <!-- Big M -->
+  <text x="306" y="140" font-family="'Arial Black', Arial, sans-serif" font-size="92" font-weight="900" font-style="italic" fill="#ffffff" filter="url(#neonGlow)">M</text>
+
+  <!-- Name -->
+  <text x="196" y="196" font-family="'Arial Black', Arial, sans-serif" font-size="47" font-weight="900" font-style="italic" letter-spacing="3" fill="url(#wordGrad)" filter="url(#neonGlow)">TURBO LANE</text>
+  <text x="200" y="222" font-family="Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="7" fill="#7dd7ff">NEON CITY - M POWER</text>
+</svg>

@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMW Turbo Lane 3D</title>
+  <style>
+    :root {
+      --panel: rgba(12, 15, 24, 0.78);
+      --text: #f4f7ff;
+      --muted: #b8c0d8;
+      --accent: #4dd4ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: #0b1020;
+      color: var(--text);
+    }
+    #game {
+      position: fixed;
+      inset: 0;
+    }
+    canvas { display: block; }
+
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+    }
+    .hud .box {
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 8px 12px;
+      border-radius: 10px;
+      backdrop-filter: blur(4px);
+      min-width: 90px;
+    }
+    .hud .label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .hud .value {
+      font-size: 24px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud .center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      min-width: 120px;
+    }
+    .cam-control {
+      position: fixed;
+      top: 94px;
+      right: 14px;
+      z-index: 16;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .cam-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(10, 14, 24, 0.55);
+      color: #dbe9ff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .cam-btn:hover { background: rgba(77,212,255,0.18); border-color: rgba(77,212,255,0.5); }
+    .cam-btn:active { transform: scale(0.95); }
+    .cam-mode-name {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: rgba(220, 233, 255, 0.8);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    }
+    @media (max-width: 520px) {
+      .cam-control { top: 84px; right: 10px; }
+      .cam-btn { width: 42px; height: 42px; font-size: 9px; }
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(to bottom, rgba(5,8,16,0.25), rgba(5,8,16,0.72));
+      z-index: 20;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .card {
+      width: min(420px, 92vw);
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .card h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      line-height: 1.05;
+      letter-spacing: 0.5px;
+    }
+    .card h1 span { color: var(--accent); }
+    .card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    /* Landing page */
+    .landing-overlay {
+      align-items: center;
+      overflow-y: auto;
+      padding: 18px;
+      background-image: linear-gradient(to bottom, rgba(3,6,18,0.30), rgba(3,6,18,0.62)), url('bmw-m4-showroom.png');
+      background-size: cover;
+      background-position: center;
+    }
+    .landing {
+      width: min(920px, 96vw);
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 14px;
+      align-items: stretch;
+      margin: auto;
+    }
+    .hero-panel,
+    .garage-panel {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 22px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .hero-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      background-image: linear-gradient(to bottom, rgba(4,6,18,0.55), rgba(4,6,18,0.78)), url('bmw-m4-neon.png');
+      background-size: cover;
+      background-position: center;
+    }
+    .hero-panel h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      line-height: 1.05;
+      letter-spacing: 0.5px;
+    }
+    .hero-panel h1 span { color: var(--accent); }
+    .hero-panel .landing-sub {
+      margin: 0 0 16px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .hero-panel .keys {
+      margin-top: 12px;
+      font-size: 11px;
+      line-height: 1.8;
+    }
+    .landing .bmw-logo { margin-bottom: 12px; }
+    .landing .bmw-ring { width: 64px; height: 64px; }
+    .landing .bmw-inner { width: 36px; height: 36px; }
+    .landing .bmw-top { top: 6px; font-size: 8px; }
+    .landing-badge {
+      margin-top: 12px;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #9fb4d8;
+    }
+    .garage-panel { display: flex; flex-direction: column; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+      color: #fff;
+    }
+    .panel-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: #9eeaff;
+      font-weight: 600;
+    }
+    .cash-pill {
+      flex: none;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      text-align: right;
+    }
+    .cash-pill strong {
+      display: block;
+      font-size: 15px;
+      color: #9eeaff;
+      letter-spacing: 0;
+      margin-top: 1px;
+    }
+    /* Showroom landing extras (Night Racing style) */
+    .side-menu { display:flex; flex-direction:column; gap:8px; margin-top:16px; align-items:stretch; text-align:left; }
+    .side-btn { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.16); background:rgba(10,14,24,0.72); color:#eaf2ff; font-size:14px; font-weight:700; cursor:pointer; backdrop-filter: blur(4px); transition: border-color .15s, background .15s, transform .1s; font-family: inherit; }
+    .side-btn:hover { border-color: rgba(77,212,255,0.65); background: rgba(20,40,70,0.85); }
+    .side-btn:active { transform: scale(0.98); }
+    .side-btn .ico { font-size:18px; width:26px; text-align:center; flex:none; }
+    .car-stats { margin:0 0 12px; padding:12px 14px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); background:rgba(6,10,20,0.72); }
+    .car-stats-name { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:800; color:#fff; margin-bottom:8px; }
+    .m-stripes { display:inline-flex; gap:3px; flex:none; }
+    .m-stripes i { width:10px; height:16px; transform: skewX(-18deg); display:block; }
+    .stat-row { display:flex; align-items:center; gap:10px; margin:5px 0; font-size:12px; color:#c7d2e8; }
+    .stat-row .sname { width:92px; flex:none; }
+    .stat-track { flex:1; height:9px; border-radius:99px; background:rgba(255,255,255,0.12); overflow:hidden; }
+    .stat-fill { height:100%; width:50%; border-radius:99px; background:linear-gradient(90deg,#1d7fe0,#38bdf8); transition:width .35s ease; }
+    .play-float { position:fixed; right:22px; bottom:20px; z-index:26; padding:15px 34px; font-size:24px; font-weight:900; font-style:italic; color:#161300; background:linear-gradient(180deg,#ffd83d,#ffb800); border:2px solid rgba(255,255,255,0.75); border-radius:14px; transform:skewX(-8deg); box-shadow:0 10px 28px rgba(0,0,0,0.55), 0 0 22px rgba(255,184,0,0.35); cursor:pointer; font-family: inherit; }
+    .play-float:hover { filter:brightness(1.07); }
+    .back-float { position:fixed; left:22px; bottom:20px; z-index:26; padding:12px 20px; font-size:16px; font-weight:800; color:#eaf2ff; background:rgba(10,14,24,0.82); border:1px solid rgba(255,255,255,0.25); border-radius:12px; cursor:pointer; font-family: inherit; }
+    .back-float:hover { border-color: rgba(77,212,255,0.65); }
+    @media (max-width: 760px) { .play-float, .back-float { display:none; } }
+    #startOverlay .car-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    #startOverlay .car-card { padding: 8px; }
+    #startOverlay .car-preview { height: 42px; margin-bottom: 6px; }
+    #startOverlay .car-swatch { width: 48px; height: 24px; }
+    #startOverlay .car-name { font-size: 11px; }
+    #startOverlay .car-meta { font-size: 9px; min-height: 12px; }
+    #startOverlay .car-action { font-size: 10px; margin-top: 5px; }
+    .upgrade-details {
+      margin-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 8px;
+    }
+    .upgrade-details summary {
+      cursor: pointer;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 800;
+      color: var(--muted);
+      user-select: none;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .upgrade-details summary::-webkit-details-marker { display: none; }
+    .upgrade-details summary::after {
+      content: '+';
+      font-size: 15px;
+      color: #9eeaff;
+    }
+    .upgrade-details[open] summary::after { content: '–'; }
+    .upgrade-details .upgrade-row {
+      padding: 7px 0;
+    }
+    .upgrade-details .upgrade-name { font-size: 12px; }
+    .upgrade-details .upgrade-meta { font-size: 10px; }
+    .upgrade-details .upgrade-lvl { font-size: 11px; padding: 5px 7px; }
+    .upgrade-details .upgrade-btn { font-size: 10px; padding: 6px 8px; min-width: 64px; }
+    @media (max-width: 700px) {
+      .landing { grid-template-columns: 1fr; width: min(440px, 94vw); }
+      .hero-panel, .garage-panel { padding: 18px; }
+      .hero-panel h1 { font-size: 28px; }
+      .landing-overlay { align-items: flex-start; }
+    }
+    @media (max-width: 520px) {
+      .landing-overlay { padding: 10px; }
+      .hero-panel, .garage-panel { padding: 15px; border-radius: 14px; }
+      .hero-panel .bmw-logo { display: none; }
+      .hero-panel h1 { font-size: 25px; }
+      .hero-panel .keys { display: none; }
+      .landing-badge { display: none; }
+      #startOverlay .car-card { padding: 7px; }
+      #startOverlay .car-preview { height: 38px; }
+    }
+    .btn {
+      appearance: none;
+      border: none;
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #082433;
+      background: linear-gradient(180deg, #66e6ff, #35b8e6);
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(77, 212, 255, 0.32);
+    }
+    .btn:hover { filter: brightness(1.05); }
+    .btn:active { transform: translateY(1px); }
+    .keys {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.9;
+    }
+    .kbd {
+      display: inline-block;
+      min-width: 22px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-bottom-width: 2px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+    .stat {
+      background: rgba(255,255,255,0.06);
+      border-radius: 10px;
+      padding: 10px 8px;
+    }
+    .stat .s-label {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat .s-value {
+      font-size: 24px;
+      font-weight: 800;
+    }
+    .garage {
+      margin: 14px 0 16px;
+      text-align: left;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .garage-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+    .bank {
+      color: #9eeaff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .upgrade-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid rgba(255,255,255,0.07);
+    }
+    .upgrade-row:first-of-type { border-top: none; padding-top: 0; }
+    .upgrade-name { font-size: 13px; font-weight: 700; color: #fff; }
+    .upgrade-meta { font-size: 11px; color: var(--muted); display:block; margin-top:2px; }
+    .upgrade-lvl {
+      font-size: 12px;
+      color: #dbe4ff;
+      font-weight: 700;
+      min-width: 42px;
+      text-align: center;
+      background: rgba(255,255,255,0.06);
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+    .upgrade-btn {
+      appearance: none;
+      border: 1px solid rgba(77,212,255,0.35);
+      background: rgba(77,212,255,0.12);
+      color: #9eeaff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      min-width: 72px;
+    }
+    .upgrade-btn:hover { background: rgba(77,212,255,0.2); }
+    .upgrade-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      border-color: rgba(255,255,255,0.15);
+      color: #aaa;
+      background: rgba(255,255,255,0.05);
+    }
+    .car-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .car-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .car-card:hover { background: rgba(255,255,255,0.08); transform: translateY(-1px); }
+    .car-card.selected {
+      border-color: rgba(77,212,255,0.7);
+      box-shadow: 0 0 0 2px rgba(77,212,255,0.15) inset;
+      background: rgba(77,212,255,0.08);
+    }
+    .car-card.locked { opacity: 0.92; }
+    .car-preview {
+      height: 54px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(0,0,0,0.15));
+    }
+    .car-swatch {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -45%);
+      width: 56px;
+      height: 28px;
+      border-radius: 7px 7px 5px 5px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    }
+    .car-swatch::before, .car-swatch::after {
+      content: "";
+      position: absolute;
+      top: 7px;
+      width: 8px;
+      height: 8px;
+      background: #1a1a1a;
+      border-radius: 2px;
+    }
+    .car-swatch::before { left: -3px; }
+    .car-swatch::after { right: -3px; }
+    .car-name { font-size: 12px; font-weight: 800; color: #fff; margin-bottom: 2px; }
+    .car-meta { font-size: 10px; color: var(--muted); min-height: 14px; }
+    .car-action {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #9eeaff;
+    }
+    .car-card.locked .car-action { color: #ffd38a; }
+    .landing-sub {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    @media (max-width: 520px) {
+      .car-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .card { padding: 22px 16px 18px; }
+    }
+
+    /* BMW logo */
+    .bmw-logo { display:flex; justify-content:center; margin-bottom: 14px; }
+    .bmw-ring {
+      width: 74px; height: 74px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #5a5f6a, #1a1d22 70%);
+      border: 3px solid #cfd5de;
+      position: relative;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4), inset 0 0 0 2px #2a2f38;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .bmw-top {
+      position:absolute; top: 7px; left: 0; right: 0; text-align:center;
+      font-size: 9px; font-weight: 800; letter-spacing: 2px; color: #eef2f8;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+    .bmw-inner {
+      width: 42px; height: 42px; border-radius: 50%; overflow:hidden;
+      margin-top: 8px; display:grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+      border: 2px solid #cfd5de; background:#fff;
+    }
+    .bmw-inner .q1 { background:#2b7de9; }
+    .bmw-inner .q2 { background:#ffffff; }
+    .bmw-inner .q3 { background:#ffffff; }
+    .bmw-inner .q4 { background:#2b7de9; }
+
+    .touch-controls {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .touch-group { display: flex; gap: 10px; pointer-events: none; }
+    .touch-btn {
+      pointer-events: auto;
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.09);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .touch-btn.gas {
+      width: 86px;
+      height: 86px;
+      background: rgba(77, 212, 255, 0.18);
+      border-color: rgba(77, 212, 255, 0.45);
+      color: #a7ecff;
+    }
+    .touch-btn.brake {
+      width: 86px;
+      height: 86px;
+      background: rgba(255, 107, 107, 0.14);
+      border-color: rgba(255, 107, 107, 0.45);
+      color: #ffb3b3;
+    }
+    .touch-btn.horn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      font-size: 10px;
+      background: rgba(255, 219, 107, 0.14);
+      border-color: rgba(255, 219, 107, 0.45);
+      color: #ffe7a1;
+    }
+    .touch-btn.active { transform: scale(0.97); background: rgba(255,255,255,0.18); }
+    .touch-btn.gas.active { background: rgba(77, 212, 255, 0.32); }
+    .touch-btn.brake.active { background: rgba(255, 107, 107, 0.28); }
+    .touch-btn.horn.active { background: rgba(255, 219, 107, 0.3); }
+    @media (pointer: coarse) {
+      .touch-controls { display: flex; }
+    }
+    @media (pointer: coarse) and (max-width: 480px) {
+      .touch-controls { left: 8px; right: 8px; bottom: 10px; }
+      .touch-group { gap: 8px; }
+      .touch-btn { width: 60px; height: 60px; font-size: 12px; }
+      .touch-btn.gas, .touch-btn.brake { width: 72px; height: 72px; }
+      .touch-btn.horn { width: 48px; height: 48px; font-size: 9px; }
+    }
+
+    .corner-note {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: 9;
+      color: rgba(255,255,255,0.55);
+      font-size: 12px;
+      pointer-events: none;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    }
+    @media (pointer: coarse) {
+      .corner-note { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div class="hud">
+    <div class="box">
+      <span class="label">Score</span>
+      <span class="value" id="scoreHud">0</span>
+    </div>
+    <div class="box center">
+      <span class="label">Speed</span>
+      <span class="value" id="speedHud" style="font-size:20px;">0 km/h</span>
+      <span class="label" style="margin-top:4px;">Level <span id="levelHud" style="color:#fff;font-size:13px;font-weight:800;">1</span> / 9000</span>
+      <span class="label" id="levelProgressHud" style="margin-top:2px; font-size:10px; color:#9eeaff; letter-spacing:0.5px;">Goal 0%</span>
+    </div>
+    <div class="box" style="text-align:right;">
+      <span class="label">Traffic</span>
+      <span class="value" id="trafficHud" style="font-size:14px; line-height:1.1;">1890-2030</span>
+      <span class="label" style="margin-top:4px;">Best <span id="bestHud" style="color:#fff;">0</span></span>
+    </div>
+  </div>
+
+  <div class="cam-control">
+    <button class="cam-btn" id="camBtn" aria-label="Change camera view">CAM</button>
+    <span class="cam-mode-name" id="camModeName">Chase</span>
+  </div>
+
+  <div id="levelToast" style="position:fixed;top:86px;left:50%;transform:translateX(-50%) translateY(-8px);padding:10px 18px;border-radius:999px;background:rgba(10,14,24,0.82);border:1px solid rgba(77,212,255,0.45);color:#eaf7ff;font-size:13px;font-weight:800;letter-spacing:0.6px;opacity:0;transition:opacity .2s ease, transform .2s ease;pointer-events:none;z-index:15;text-shadow:0 2px 8px rgba(0,0,0,.6);">Level up!</div>
+
+  <div class="overlay landing-overlay" id="startOverlay">
+    <div class="landing">
+      <section class="hero-panel">
+        <img class="game-logo" src="game-logo.svg" alt="BMW Turbo Lane logo" style="width:min(360px,92%);height:auto;display:block;margin:0 auto 12px;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.55));">
+        <h1>BMW <span>TURBO LANE</span></h1>
+        <p class="landing-sub">Pick your BMW, choose any level, and beat it alone. Each level is its own run with its own goal — clear it to unlock the next one.</p>
+        <div class="landing-badge">3D Town Drive &nbsp;&middot;&nbsp; 0-1000 km/h &nbsp;&middot;&nbsp; Slow Gas &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030)</div>
+        <div style="margin-top:14px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.2); font-size:12px; color:#d6deef;">
+          Current level: <strong id="startLevel" style="color:#4dd4ff;">1</strong> / 9000 <span style="color:#8fa0bf;">(each level is a standalone run)</span>
+        </div>
+        <div class="side-menu">
+          <button class="side-btn" id="menuGarageBtn"><span class="ico">&#128663;</span> Garage</button>
+          <button class="side-btn" id="menuUpgradeBtn"><span class="ico">&#128295;</span> Upgrade</button>
+          <button class="side-btn" id="menuCustomizeBtn"><span class="ico">&#127912;</span> Customize</button>
+          <button class="side-btn" id="menuRacesBtn"><span class="ico">&#127937;</span> Races</button>
+        </div>
+      </section>
+
+      <section class="garage-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Choose Your BMW</h2>
+            <p class="panel-sub" id="selectedCarName">BMW M3 Blue</p>
+          </div>
+          <div class="cash-pill">Cash<strong>&#129704; $<span id="cashHud">0</span></strong></div>
+        </div>
+
+        <div class="car-stats">
+          <div class="car-stats-name"><span class="m-stripes"><i style="background:#56c8f5"></i><i style="background:#1d4fa3"></i><i style="background:#e81f3f"></i></span><span id="statsCarName">BMW M3 Blue</span></div>
+          <div class="stat-row"><span class="sname">Speed</span><div class="stat-track"><div class="stat-fill" id="statSpeedFill"></div></div></div>
+          <div class="stat-row"><span class="sname">Acceleration</span><div class="stat-track"><div class="stat-fill" id="statAccelFill"></div></div></div>
+          <div class="stat-row"><span class="sname">Handling</span><div class="stat-track"><div class="stat-fill" id="statHandlingFill"></div></div></div>
+          <div class="stat-row"><span class="sname">Braking</span><div class="stat-track"><div class="stat-fill" id="statBrakingFill"></div></div></div>
+        </div>
+
+        <div id="carList" class="car-grid"></div>
+
+        <details class="upgrade-details">
+          <summary>Garage Upgrades</summary>
+          <div class="upgrade-row">
+            <div>
+              <div class="upgrade-name">Engine</div>
+              <span class="upgrade-meta">Quicker acceleration</span>
+            </div>
+            <div class="upgrade-lvl" id="lvlEngine">Lv 1</div>
+            <button class="upgrade-btn" id="buyEngine">Buy $100</button>
+          </div>
+          <div class="upgrade-row">
+            <div>
+              <div class="upgrade-name">Brakes</div>
+              <span class="upgrade-meta">Stronger slowing</span>
+            </div>
+            <div class="upgrade-lvl" id="lvlBrakes">Lv 1</div>
+            <button class="upgrade-btn" id="buyBrakes">Buy $100</button>
+          </div>
+          <div class="upgrade-row">
+            <div>
+              <div class="upgrade-name">Handling</div>
+              <span class="upgrade-meta">Faster lane changes</span>
+            </div>
+            <div class="upgrade-lvl" id="lvlHandling">Lv 1</div>
+            <button class="upgrade-btn" id="buyHandling">Buy $100</button>
+          </div>
+        </details>
+
+        <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px;">
+          <button class="upgrade-btn" id="prevLevelBtn" style="min-width:44px; font-size:16px; padding:8px 0;">&#9664;</button>
+          <div style="min-width:140px; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:rgba(0,0,0,0.2); font-size:12px; color:var(--muted);">
+            Play level<br><input id="levelSelectNum" type="number" min="1" max="9000" value="1" aria-label="Level number" style="width:76px; padding:0; border:0; outline:none; background:transparent; color:#4dd4ff; font-size:20px; font-weight:800;"> <span style="color:#7f8aa5;">/ 9000</span>
+          </div>
+          <button class="upgrade-btn" id="nextLevelBtn" style="min-width:44px; font-size:16px; padding:8px 0;">&#9654;</button>
+        </div>
+        <p id="levelGoalText" style="margin:8px 0 0; font-size:11px; color:#9aa6c3; min-height:16px;"></p>
+        <button class="btn" id="startBtn" style="margin-top:10px;">Start Level 1</button>
+        <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
+          <button class="upgrade-btn" id="saveGameBtn" style="flex:1; padding:10px; border-radius:10px; font-size:12px;">&#128190; Save Game</button>
+          <span id="saveStatus" style="font-size:11px; color:#8fb3a0; min-width:120px; text-align:left;">Auto-saves coins & progress</span>
+        </div>
+        <div class="keys">
+          <span class="kbd">&#8592;</span> <span class="kbd">&#8594;</span> or <span class="kbd">A</span> <span class="kbd">D</span> steer
+          &nbsp;&middot;&nbsp; <span class="kbd">W</span> / <span class="kbd">&#8593;</span> gas
+          &nbsp;&middot;&nbsp; <span class="kbd">S</span> / <span class="kbd">&#8595;</span> brake
+          &nbsp;&middot;&nbsp; <span class="kbd">R</span> reverse (back)
+          &nbsp;&middot;&nbsp; <span class="kbd">H</span> horn
+          &nbsp;&middot;&nbsp; <span class="kbd">C</span> camera
+          &nbsp;&middot;&nbsp; <span class="kbd">P</span> pause
+        </div>
+      </section>
+    </div>
+    <button class="back-float" id="backBtnFloat">&#9664; Back</button>
+    <button class="play-float" id="playBtnFloat">&#127937; Play</button>
+  </div>
+
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="card">
+      <h1 style="font-size:30px;">Paused</h1>
+      <p>Your BMW is waiting on the shoulder.</p>
+      <button class="btn" id="resumeBtn">Resume</button>
+      <button class="upgrade-btn" id="saveQuitBtn" style="width:100%; padding:10px; border-radius:10px; margin-top:10px;">Save &amp; Quit to Menu</button>
+      <div class="keys">Press <span class="kbd">P</span> to resume</div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="gameOverOverlay">
+    <div class="card">
+      <img src="game-logo.svg" alt="BMW Turbo Lane" style="width:220px;max-width:85%;height:auto;display:block;margin:0 auto 10px;">
+      <h1 style="font-size:30px; color:#ff7b7f;">Crash!</h1>
+      <p id="gameOverMsg">The road bit back. Time for another run.</p>
+      <div class="stats">
+        <div class="stat">
+          <span class="s-label">Score</span>
+          <span class="s-value" id="finalScore">0</span>
+        </div>
+        <div class="stat">
+          <span class="s-label">Level</span>
+          <span class="s-value" id="finalLevel">1</span>
+        </div>
+        <div class="stat">
+          <span class="s-label">Best</span>
+          <span class="s-value" id="finalBest">0</span>
+        </div>
+      </div>
+      <p style="margin:0 0 14px; color:#9eeaff; font-size:13px;">Run earnings: +$<span id="earnedCash">0</span></p>
+      <button class="btn" id="restartBtn">Retry Level</button>
+      <div class="keys">Press <span class="kbd">Enter</span> or <span class="kbd">Space</span></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="levelCompleteOverlay">
+    <div class="card">
+      <img src="game-logo.svg" alt="BMW Turbo Lane" style="width:220px;max-width:85%;height:auto;display:block;margin:0 auto 10px;">
+      <h1 style="font-size:30px; color:#7dffb2;">Level Complete!</h1>
+      <p id="levelCompleteMsg">You cleared the level. Ready for the next one?</p>
+      <div class="stats">
+        <div class="stat">
+          <span class="s-label">Level</span>
+          <span class="s-value" id="completeLevel">1</span>
+        </div>
+        <div class="stat">
+          <span class="s-label">Score</span>
+          <span class="s-value" id="completeScore">0</span>
+        </div>
+        <div class="stat">
+          <span class="s-label">Bonus</span>
+          <span class="s-value" id="completeBonus">$0</span>
+        </div>
+      </div>
+      <button class="btn" id="nextLevelPlayBtn" style="margin-bottom:10px;">Next Level</button>
+      <button class="upgrade-btn" id="replayLevelBtn" style="width:100%; padding:10px; border-radius:10px;">Replay Level</button>
+      <button class="upgrade-btn" id="garageFromCompleteBtn" style="width:100%; padding:10px; border-radius:10px; margin-top:8px;">Garage / Level Select</button>
+      <div class="keys">Press <span class="kbd">Enter</span> for next level</div>
+    </div>
+  </div>
+
+  <div class="touch-controls" id="touchControls">
+    <div class="touch-group">
+      <button class="touch-btn" id="btnLeft" aria-label="Steer left">&#9664;</button>
+      <button class="touch-btn" id="btnRight" aria-label="Steer right">&#9654;</button>
+    </div>
+    <div class="touch-group">
+      <button class="touch-btn horn" id="btnHorn" aria-label="Horn">HORN</button>
+      <button class="touch-btn brake" id="btnReverse" aria-label="Reverse">REV</button>
+      <button class="touch-btn brake" id="btnBrake" aria-label="Brake">BRK</button>
+      <button class="touch-btn gas" id="btnGas" aria-label="Gas">GAS</button>
+    </div>
+  </div>
+
+  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera</div>
+
+  <script src="three.min.js"></script>
+  <script>
+    (() => {
+      // ---------- DOM ----------
+      const container = document.getElementById('game');
+      if (typeof THREE === 'undefined') {
+        container.innerHTML = '<div style="padding:40px;color:#fff;font-family:sans-serif;text-align:center;line-height:1.6;"><h2>The 3D engine could not load</h2><p>Make sure <b>three.min.js</b> is in the same folder as <b>index.html</b>, then reload this page.</p></div>';
+        return;
+      }
+      const scoreHud = document.getElementById('scoreHud');
+      const speedHud = document.getElementById('speedHud');
+      const bestHud = document.getElementById('bestHud');
+      const trafficHud = document.getElementById('trafficHud');
+      const levelHud = document.getElementById('levelHud');
+      const startLevelEl = document.getElementById('startLevel');
+      const finalLevelEl = document.getElementById('finalLevel');
+      const levelToast = document.getElementById('levelToast');
+      const levelProgressHud = document.getElementById('levelProgressHud');
+      const camBtn = document.getElementById('camBtn');
+      const camModeName = document.getElementById('camModeName');
+      const startOverlay = document.getElementById('startOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const finalScoreEl = document.getElementById('finalScore');
+      const finalBestEl = document.getElementById('finalBest');
+      const earnedCashEl = document.getElementById('earnedCash');
+      const gameOverMsg = document.getElementById('gameOverMsg');
+      const startBtn = document.getElementById('startBtn');
+      const menuGarageBtn = document.getElementById('menuGarageBtn');
+      const menuUpgradeBtn = document.getElementById('menuUpgradeBtn');
+      const menuCustomizeBtn = document.getElementById('menuCustomizeBtn');
+      const menuRacesBtn = document.getElementById('menuRacesBtn');
+      const playBtnFloat = document.getElementById('playBtnFloat');
+      const backBtnFloat = document.getElementById('backBtnFloat');
+      const statsCarNameEl = document.getElementById('statsCarName');
+      const statSpeedFill = document.getElementById('statSpeedFill');
+      const statAccelFill = document.getElementById('statAccelFill');
+      const statHandlingFill = document.getElementById('statHandlingFill');
+      const statBrakingFill = document.getElementById('statBrakingFill');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const saveGameBtn = document.getElementById('saveGameBtn');
+      const saveStatusEl = document.getElementById('saveStatus');
+      const saveQuitBtn = document.getElementById('saveQuitBtn');
+      const nextLevelPlayBtn = document.getElementById('nextLevelPlayBtn');
+      const replayLevelBtn = document.getElementById('replayLevelBtn');
+      const garageFromCompleteBtn = document.getElementById('garageFromCompleteBtn');
+      const prevLevelBtn = document.getElementById('prevLevelBtn');
+      const nextLevelBtn = document.getElementById('nextLevelBtn');
+      const levelSelectNum = document.getElementById('levelSelectNum');
+      const levelGoalText = document.getElementById('levelGoalText');
+      const levelCompleteOverlay = document.getElementById('levelCompleteOverlay');
+      const completeLevelEl = document.getElementById('completeLevel');
+      const completeScoreEl = document.getElementById('completeScore');
+      const completeBonusEl = document.getElementById('completeBonus');
+      const levelCompleteMsg = document.getElementById('levelCompleteMsg');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const btnGas = document.getElementById('btnGas');
+      const btnBrake = document.getElementById('btnBrake');
+      const btnReverse = document.getElementById('btnReverse');
+      const btnHorn = document.getElementById('btnHorn');
+      const cashHud = document.getElementById('cashHud');
+      const lvlEngineEl = document.getElementById('lvlEngine');
+      const lvlBrakesEl = document.getElementById('lvlBrakes');
+      const lvlHandlingEl = document.getElementById('lvlHandling');
+      const buyEngineBtn = document.getElementById('buyEngine');
+      const buyBrakesBtn = document.getElementById('buyBrakes');
+      const buyHandlingBtn = document.getElementById('buyHandling');
+      const carListEl = document.getElementById('carList');
+      const selectedCarNameEl = document.getElementById('selectedCarName');
+
+      // ---------- Renderer / Scene ----------
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x2b3a67); // neon dusk sky
+      scene.fog = new THREE.Fog(0x3b4a7a, 30, 165);
+
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
+      camera.position.set(0, 5.2, 10.5);
+      camera.lookAt(0, 0.8, -18);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a2438, 0.75); // dusk ambient
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xbfd4ff, 0.85); // cool city-evening key light
+      sun.position.set(20, 35, 20);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.left = -30;
+      sun.shadow.camera.right = 30;
+      sun.shadow.camera.top = 30;
+      sun.shadow.camera.bottom = -30;
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 120;
+      scene.add(sun);
+
+      // ---------- World constants ----------
+      const LANE_X = [-3.2, 0, 3.2];
+      const ROAD_WIDTH = 11;
+      const ROAD_LENGTH = 220;
+      const SEGMENT_COUNT = 28;
+
+      // ---------- Ground / Road ----------
+      const groundGeo = new THREE.PlaneGeometry(420, 320);
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0x46543f }); // dusk town ground
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.z = -60;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Grass strips for depth
+      const grassMat = new THREE.MeshLambertMaterial({ color: 0x39543a });
+      [-55, 55].forEach((x) => {
+        const g = new THREE.Mesh(new THREE.PlaneGeometry(90, 320), grassMat);
+        g.rotation.x = -Math.PI / 2;
+        g.position.set(x, 0.005, -60);
+        g.receiveShadow = true;
+        scene.add(g);
+      });
+
+      const roadGeo = new THREE.PlaneGeometry(ROAD_WIDTH, 320);
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x1f2733, metalness: 0.55, roughness: 0.38 }); // wet asphalt sheen
+      const road = new THREE.Mesh(roadGeo, roadMat);
+      road.rotation.x = -Math.PI / 2;
+      road.position.y = 0.01;
+      road.position.z = -60;
+      road.receiveShadow = true;
+      scene.add(road);
+
+      // Sidewalks (raised 3D slabs)
+      const sidewalkMat = new THREE.MeshLambertMaterial({ color: 0x9a9a96 });
+      const sidewalkGeo = new THREE.BoxGeometry(3.2, 0.18, 320);
+      const sidewalkL = new THREE.Mesh(sidewalkGeo, sidewalkMat);
+      sidewalkL.position.set(-ROAD_WIDTH / 2 - 1.75, 0.09, -60);
+      sidewalkL.receiveShadow = true;
+      sidewalkL.castShadow = true;
+      scene.add(sidewalkL);
+      const sidewalkR = new THREE.Mesh(sidewalkGeo, sidewalkMat);
+      sidewalkR.position.set(ROAD_WIDTH / 2 + 1.75, 0.09, -60);
+      sidewalkR.receiveShadow = true;
+      sidewalkR.castShadow = true;
+      scene.add(sidewalkR);
+
+      // Shoulder lines
+      function makeStrip(w, h, color, x, y, z) {
+        const geo = new THREE.PlaneGeometry(w, h);
+        const mat = new THREE.MeshBasicMaterial({ color });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(x, y, z);
+        scene.add(mesh);
+        return mesh;
+      }
+      makeStrip(0.25, 320, 0xf2f2f2, -ROAD_WIDTH / 2 + 0.45, 0.02, -60);
+      makeStrip(0.25, 320, 0xf2f2f2, ROAD_WIDTH / 2 - 0.45, 0.02, -60);
+      makeStrip(0.35, 320, 0xe0b84a, -ROAD_WIDTH / 2 + 0.1, 0.02, -60);
+      makeStrip(0.35, 320, 0xe0b84a, ROAD_WIDTH / 2 - 0.1, 0.02, -60);
+
+      // 3D curbs
+      const curbMat = new THREE.MeshLambertMaterial({ color: 0xbdbdb7 });
+      [-ROAD_WIDTH / 2 - 0.15, ROAD_WIDTH / 2 + 0.15].forEach((x) => {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 320), curbMat);
+        curb.position.set(x, 0.11, -60);
+        curb.receiveShadow = true;
+        curb.castShadow = true;
+        scene.add(curb);
+      });
+
+      // Neon curb glow + wet-road reflection streaks (neon cityscape)
+      const neonStreaks = [];
+      [-1, 1].forEach(function (sgn, idx) {
+        const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 320), new THREE.MeshBasicMaterial({ color: idx === 0 ? 0x22d3ee : 0xe879f9 }));
+        glowStrip.position.set(sgn * (ROAD_WIDTH / 2 + 0.15), 0.24, -60);
+        scene.add(glowStrip);
+      });
+      const streakGeo = new THREE.PlaneGeometry(0.4, 6.5);
+      const streakMats = [0x22d3ee, 0x3b82f6, 0xe879f9].map(function (c) {
+        return new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.08, depthWrite: false });
+      });
+      [-5.0, -3.4, 3.4, 5.0].forEach(function (sx, xi) {
+        for (let i = 0; i < 14; i++) {
+          const st = new THREE.Mesh(streakGeo, streakMats[(xi + i) % streakMats.length]);
+          st.rotation.x = -Math.PI / 2;
+          st.position.set(sx + (Math.random() - 0.5) * 0.5, 0.035, 10 - i * 13);
+          scene.add(st);
+          neonStreaks.push(st);
+        }
+      });
+
+      // Lane dashed lines
+      const laneLines = [];
+      const dashGeo = new THREE.PlaneGeometry(0.22, 3.2);
+      const dashMat = new THREE.MeshBasicMaterial({ color: 0xf3f4f6 });
+      for (let lane = 0; lane < 2; lane++) {
+        const x = -1.6 + lane * 3.2;
+        for (let i = 0; i < SEGMENT_COUNT; i++) {
+          const dash = new THREE.Mesh(dashGeo, dashMat);
+          dash.rotation.x = -Math.PI / 2;
+          dash.position.set(x, 0.03, 10 - i * 7);
+          scene.add(dash);
+          laneLines.push(dash);
+        }
+      }
+
+      // Roadside scenery (town: buildings, lamps, trees)
+      const scenery = [];
+
+      function addBuilding(x, z, w, h, d, color, side) {
+        const group = new THREE.Group();
+        const mat = new THREE.MeshLambertMaterial({ color });
+        const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        building.position.y = h / 2;
+        building.castShadow = true;
+        building.receiveShadow = true;
+        group.add(building);
+
+        // Lit windows (mostly on at night)
+        const winMat = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
+        const darkWinMat = new THREE.MeshBasicMaterial({ color: 0x2c3e55 });
+        const rows = Math.max(2, Math.floor(h / 1.8));
+        const cols = Math.max(2, Math.floor(w / 1.6));
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const wy = 1.0 + r * 1.6;
+            if (wy > h - 0.8) continue;
+            const wx = -w / 2 + 0.8 + c * 1.6;
+            if (wx > w / 2 - 0.6) continue;
+            const win = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.75), Math.random() > 0.18 ? winMat : darkWinMat);
+            // place on the side facing the road
+            win.position.set(wx, wy, side > 0 ? -d / 2 - 0.01 : d / 2 + 0.01);
+            if (side > 0) win.rotation.y = Math.PI;
+            group.add(win);
+          }
+        }
+
+        // Neon sign band + vertical neon strip on the window face
+        const neonPalette = [0x22d3ee, 0x3b82f6, 0xe879f9, 0xffb020, 0x34d399];
+        const neonMat = new THREE.MeshBasicMaterial({ color: neonPalette[Math.floor(Math.random() * neonPalette.length)] });
+        const faceZ = side > 0 ? -d / 2 - 0.03 : d / 2 + 0.03;
+        const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.10, 0.05), neonMat);
+        band.position.set(0, h - 0.45, faceZ);
+        group.add(band);
+        const vStrip = new THREE.Mesh(new THREE.BoxGeometry(0.07, h * 0.7, 0.05), neonMat);
+        vStrip.position.set(-w / 2 + 0.06, h * 0.45, faceZ);
+        group.add(vStrip);
+
+        // Roof accent
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.25, d + 0.2), new THREE.MeshLambertMaterial({ color: 0x3a4152 }));
+        roof.position.y = h + 0.12;
+        roof.castShadow = true;
+        group.add(roof);
+
+        group.position.set(x, 0, z);
+        scene.add(group);
+        scenery.push({ group, type: 'building', h });
+      }
+
+      function addTree(x, z) {
+        // Palm tree (neon-city boulevard): leaning trunk, drooping fronds, coconuts
+        const group = new THREE.Group();
+        const barkMat = new THREE.MeshLambertMaterial({ color: 0x6b4a30 });
+        const palmMat = new THREE.MeshLambertMaterial({ color: 0x2e8b57 });
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 2.7, 8), barkMat);
+        trunk.position.set(0.12, 1.35, 0);
+        trunk.rotation.z = -0.09;
+        trunk.castShadow = true;
+        group.add(trunk);
+
+        const crown = new THREE.Group();
+        crown.position.set(0.24, 2.72, 0);
+        group.add(crown);
+        const frondGeo = new THREE.BoxGeometry(0.14, 0.035, 1.8);
+        for (let i = 0; i < 7; i++) {
+          const holder = new THREE.Group();
+          holder.rotation.y = (i / 7) * Math.PI * 2 + Math.random() * 0.3;
+          const leaf = new THREE.Mesh(frondGeo, palmMat);
+          leaf.position.set(0, 0.20, 0.82);
+          leaf.rotation.x = 0.42; // droop the tips
+          leaf.castShadow = true;
+          holder.add(leaf);
+          crown.add(holder);
+        }
+        for (let i = 0; i < 2; i++) {
+          const nut = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), barkMat);
+          nut.position.set((Math.random() - 0.5) * 0.3, -0.08, (Math.random() - 0.5) * 0.3);
+          crown.add(nut);
+        }
+
+        group.position.set(x, 0, z);
+        scene.add(group);
+        scenery.push({ group, type: 'tree' });
+      }
+
+      function addLightPole(x, z, side) {
+        const group = new THREE.Group();
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.1, 4.2, 8),
+          new THREE.MeshLambertMaterial({ color: 0x9aa3ad })
+        );
+        pole.position.y = 2.1;
+        pole.castShadow = true;
+        group.add(pole);
+        const arm = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 0.08, 0.08),
+          new THREE.MeshLambertMaterial({ color: 0x9aa3ad })
+        );
+        arm.position.set(side * 0.55, 4.1, 0);
+        group.add(arm);
+        const lamp = new THREE.Mesh(
+          new THREE.BoxGeometry(0.35, 0.12, 0.2),
+          new THREE.MeshBasicMaterial({ color: 0xfff2b0 })
+        );
+        lamp.position.set(side * 1.0, 4.02, 0);
+        group.add(lamp);
+        group.position.set(x, 0, z);
+        scene.add(group);
+        scenery.push({ group, type: 'pole' });
+      }
+
+      const buildingColors = [0xb9c6d3, 0xd2c2a8, 0xaeb7bf, 0xc9b7b0, 0xb7c9ba, 0xcfc8b8];
+      for (let i = 0; i < 24; i++) {
+        const z = 14 - i * 10;
+        const wL = 3.5 + Math.random() * 3.2;
+        const hL = 4 + Math.random() * 10;
+        const dL = 3.5 + Math.random() * 3.0;
+        const wR = 3.5 + Math.random() * 3.2;
+        const hR = 4 + Math.random() * 10;
+        const dR = 3.5 + Math.random() * 3.0;
+        addBuilding(-11 - Math.random() * 3.2, z, wL, hL, dL, buildingColors[Math.floor(Math.random() * buildingColors.length)], -1);
+        addBuilding(11 + Math.random() * 3.2, z + (Math.random() * 2 - 1), wR, hR, dR, buildingColors[Math.floor(Math.random() * buildingColors.length)], 1);
+
+        // Extra far background buildings for depth (more 3D city feel)
+        addBuilding(-20 - Math.random() * 6, z - 4, 4 + Math.random() * 4, 6 + Math.random() * 14, 4 + Math.random() * 4, buildingColors[Math.floor(Math.random() * buildingColors.length)], -1);
+        addBuilding(20 + Math.random() * 6, z - 4, 4 + Math.random() * 4, 6 + Math.random() * 14, 4 + Math.random() * 4, buildingColors[Math.floor(Math.random() * buildingColors.length)], 1);
+
+        if (i % 2 === 0) {
+          addTree(-7.2 - Math.random() * 0.8, z + 2);
+          addTree(7.2 + Math.random() * 0.8, z - 1);
+        }
+        if (i % 3 === 0) {
+          addLightPole(-6.4, z - 2, 1);
+          addLightPole(6.4, z - 6, -1);
+        }
+      }
+
+      // Simple 3D skyline silhouettes on the horizon
+      const skylineMat = new THREE.MeshLambertMaterial({ color: 0x33415e });
+      for (let i = 0; i < 18; i++) {
+        const h = 8 + Math.random() * 18;
+        const w = 3 + Math.random() * 5;
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(w, h, 4 + Math.random() * 4), skylineMat);
+        b1.position.set(-70 + i * 8 + Math.random() * 2, h / 2, -170 - Math.random() * 25);
+        scene.add(b1);
+      }
+
+      // Street clouds (light 3D depth cues)
+      const cloudMat = new THREE.MeshLambertMaterial({ color: 0xf2f7fb });
+      for (let i = 0; i < 10; i++) {
+        const cloud = new THREE.Group();
+        const puffCount = 3 + Math.floor(Math.random() * 3);
+        for (let p = 0; p < puffCount; p++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(1.2 + Math.random() * 1.2, 10, 10), cloudMat);
+          puff.position.set(p * 1.4, Math.random() * 0.5, Math.random() * 0.8);
+          cloud.add(puff);
+        }
+        cloud.position.set(-60 + Math.random() * 120, 18 + Math.random() * 10, -120 - Math.random() * 70);
+        scene.add(cloud);
+        scenery.push({ group: cloud, type: 'cloud' });
+      }
+
+      // ---------- Car builders ----------
+      // Realistic BMW-style 3D car: extruded rounded body profile (long sloping hood,
+      // short deck), tinted glasshouse with pillars, twin-kidney grille, LED lights,
+      // spoked wheels with brakes, mirrors, diffuser and dual exhausts.
+      // ---------- Car builders ----------
+      // More realistic BMW-inspired 3D model: smoother body shell, kidney grille,
+      // halo headlights, Hofmeister-style rear pillar, L taillights, detailed wheels.
+      function makeBMWCar({ bodyColor = 0x0f62ff, isPlayer = false, stripeColors = [0x5ecbff, 0x2b4fa3, 0xff4b5c], style = null } = {}) {
+        const car = new THREE.Group();
+        const s = Object.assign({
+          length: 4.5, width: 1.92, height: 0.56, cabinHeight: 0.52, cabinLength: 1.85,
+          cabinY: 1.06, cabinZ: -0.18, hoodLength: 1.25, trunkLength: 1.0,
+          ride: 0, wheelRadius: 0.36, wheelWidth: 0.30, glassTint: 0xbfdfff,
+          chrome: 0xd4dbe5, trim: 0x171a1f, headlight: 0xf6fbff, tailLight: 0xff2f3a,
+          roofCurve: 0.12, oldFashioned: false, futuristic: false
+        }, style || {});
+
+        const L = s.length, W = s.width;
+        const frontZ = L / 2, rearZ = -L / 2;
+        const rideY = s.ride || 0;
+        const bottomY = 0.30 + rideY;
+        const topY = bottomY + s.height;
+        const deckY = topY + 0.04;
+        const noseY = topY - 0.16;
+        const cabinBottomY = topY - 0.03;
+        const roofY = Math.max(cabinBottomY + s.cabinHeight, s.cabinY + s.cabinHeight / 2) + 0.05;
+        const windBaseZ = L * 0.14;
+        const roofFrontZ = L * 0.04;
+        const roofRearZ = -L * 0.17;
+        const rearGlassBaseZ = -L * 0.30;
+        const frontFaceZ = frontZ + 0.03;
+        const rearFaceZ = rearZ - 0.04;
+        const wheelR = s.wheelRadius;
+        const wheelZ = L * 0.31;
+        const wheelY = wheelR + rideY;
+
+        const paint = new THREE.MeshPhysicalMaterial({ color: bodyColor, metalness: 0.62, roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.12 }); // wet glossy showroom paint
+        const paintSoft = new THREE.MeshPhysicalMaterial({ color: bodyColor, metalness: 0.55, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.25 });
+        const blackGloss = new THREE.MeshStandardMaterial({ color: 0x0b0d10, metalness: 0.5, roughness: 0.35 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: s.trim, metalness: 0.25, roughness: 0.6 });
+        const chromeMat = new THREE.MeshStandardMaterial({ color: s.chrome, metalness: 0.9, roughness: 0.18 });
+        const darkChrome = new THREE.MeshStandardMaterial({ color: 0x4f5966, metalness: 0.85, roughness: 0.25 });
+        const glassColor = new THREE.Color(s.glassTint).lerp(new THREE.Color(0x05070b), s.oldFashioned ? 0.3 : 0.72);
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: glassColor, metalness: 0.1, roughness: 0.06, transparent: true, opacity: s.oldFashioned ? 0.62 : 0.42, transmission: 0.0 });
+        const glassSolid = new THREE.MeshStandardMaterial({ color: 0x0d141c, metalness: 0.6, roughness: 0.15, transparent: true, opacity: 0.92 });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x121315, metalness: 0.05, roughness: 0.96 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: isPlayer ? 0x15171b : 0xd8dde5, metalness: isPlayer ? 0.55 : 0.85, roughness: isPlayer ? 0.3 : 0.22 }); // player: black M wheels
+        const rimDark = new THREE.MeshStandardMaterial({ color: 0x1a1d22, metalness: 0.6, roughness: 0.35 });
+        const discMat = new THREE.MeshStandardMaterial({ color: 0xc0c7cf, metalness: 0.75, roughness: 0.3 });
+        const caliperMat = new THREE.MeshStandardMaterial({ color: 0xd21f2b, metalness: 0.35, roughness: 0.35 }); // M red calipers
+        const whiteGlow = new THREE.MeshBasicMaterial({ color: 0xf4fbff });
+        const warmGlow = new THREE.MeshBasicMaterial({ color: 0xfff2c9 });
+        const amberMat = new THREE.MeshBasicMaterial({ color: 0xffa126 });
+        const tailMat = new THREE.MeshBasicMaterial({ color: s.tailLight });
+        const tailDark = new THREE.MeshStandardMaterial({ color: 0x3a0a0d, metalness: 0.35, roughness: 0.3 });
+        const interiorMat = new THREE.MeshStandardMaterial({ color: 0x1a1b1f, metalness: 0.1, roughness: 0.85 });
+        const plateMat = new THREE.MeshStandardMaterial({ color: 0xf3f3ee, metalness: 0.05, roughness: 0.55 });
+
+        function addMesh(mesh, x=0, y=0, z=0, rx=0, ry=0, rz=0, parent=car) {
+          mesh.position.set(x,y,z); mesh.rotation.set(rx,ry,rz);
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          parent.add(mesh); return mesh;
+        }
+        function box(w,h,d,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0,parent=car){ return addMesh(new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat),x,y,z,rx,ry,rz,parent); }
+        function cyl(rt,rb,h,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0,parent=car,seg=20){ return addMesh(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), mat),x,y,z,rx,ry,rz,parent); }
+        function noShadow(m){ m.castShadow=false; m.receiveShadow=false; return m; }
+
+        function extrudedSideProfile(shape, width, mat, bevelThickness=0.055, bevelSize=0.05, curveSegments=20) {
+          const bt = bevelThickness;
+          const geo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.2, width - bt*2), bevelEnabled:true, bevelThickness:bt, bevelSize, bevelSegments:4, steps:1, curveSegments });
+          geo.computeBoundingBox();
+          const m = new THREE.Mesh(geo, mat);
+          m.rotation.y = -Math.PI / 2;
+          m.position.x = (geo.boundingBox.min.z + geo.boundingBox.max.z) / 2;
+          m.castShadow = true; m.receiveShadow = true;
+          car.add(m); return m;
+        }
+
+        function addRoundel(x,y,z,rotY=0,scale=1){
+          const g = new THREE.Group(); g.position.set(x,y,z); g.rotation.y = rotY; g.scale.setScalar(scale); car.add(g);
+          noShadow(addMesh(new THREE.Mesh(new THREE.RingGeometry(0.075,0.095,36), chromeMat),0,0,0.001,0,0,0,g));
+          noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.074,36), new THREE.MeshBasicMaterial({color:0x111317})),0,0,0,0,0,0,g));
+          noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.062,36), new THREE.MeshBasicMaterial({color:0xf2f5f8})),0,0,0.002,0,0,0,g));
+          const blue = new THREE.MeshBasicMaterial({color:0x2b7de9});
+          noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.059,24,0,Math.PI/2), blue),0,0,0.0035,0,0,0,g));
+          noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.059,24,Math.PI,Math.PI/2), blue),0,0,0.0035,0,0,0,g));
+          [-0.03,0,0.03].forEach((ox,i)=>{ // BMW letters suggestion (tiny bars)
+            if(i===1) return;
+            noShadow(addMesh(new THREE.Mesh(new THREE.PlaneGeometry(0.01,0.02), new THREE.MeshBasicMaterial({color:0xdde3ea})), ox,0.082,0.002,0,0,0,g));
+          });
+          return g;
+        }
+
+        // ===== Main body shell =====
+        const bodyShape = new THREE.Shape();
+        bodyShape.moveTo(rearZ + 0.10, bottomY + 0.04);
+        bodyShape.lineTo(frontZ - 0.10, bottomY + 0.03);
+        bodyShape.quadraticCurveTo(frontZ + 0.06, bottomY + 0.08, frontZ + 0.02, bottomY + 0.22);
+        bodyShape.lineTo(frontZ - 0.01, noseY + 0.02);
+        bodyShape.quadraticCurveTo(frontZ - 0.18, noseY + 0.10, L * 0.28, topY - 0.03);
+        bodyShape.lineTo(windBaseZ + 0.08, deckY);
+        bodyShape.lineTo(-L * 0.28, deckY - 0.01);
+        bodyShape.quadraticCurveTo(rearZ + 0.20, deckY - 0.02, rearZ + 0.04, topY - 0.14);
+        bodyShape.lineTo(rearZ - 0.02, bottomY + 0.24);
+        bodyShape.quadraticCurveTo(rearZ + 0.01, bottomY + 0.06, rearZ + 0.10, bottomY + 0.04);
+        extrudedSideProfile(bodyShape, W - 0.04, paint, 0.075, 0.06, 28);
+
+        // lower dark splitter/undertray
+        noShadow(box(W - 0.28, 0.12, L - 0.55, blackGloss, 0, bottomY + 0.02, -0.02));
+
+        // wheel arch lips
+        [-1,1].forEach(side => {
+          [wheelZ, -wheelZ].forEach(wz => {
+            const arch = new THREE.Mesh(new THREE.TorusGeometry(wheelR + 0.09, 0.05, 10, 24, Math.PI), paintSoft);
+            arch.position.set(side * (W/2 - 0.01), wheelY - 0.02, wz);
+            arch.rotation.y = Math.PI/2;
+            arch.rotation.z = 0;
+            arch.castShadow = true; car.add(arch);
+            const liner = new THREE.Mesh(new THREE.TorusGeometry(wheelR + 0.03, 0.06, 8, 18, Math.PI), blackGloss);
+            liner.position.set(side * (W/2 - 0.08), wheelY - 0.02, wz);
+            liner.rotation.y = Math.PI/2;
+            car.add(liner);
+          });
+        });
+
+        // ===== Cabin / greenhouse =====
+        const cabinShape = new THREE.Shape();
+        cabinShape.moveTo(windBaseZ, cabinBottomY);
+        cabinShape.quadraticCurveTo((windBaseZ + roofFrontZ) / 2 + 0.04, cabinBottomY + (roofY - cabinBottomY) * 0.60, roofFrontZ, roofY - 0.07);
+        cabinShape.quadraticCurveTo((roofFrontZ + roofRearZ) / 2, roofY + 0.04, roofRearZ, roofY - 0.05);
+        cabinShape.quadraticCurveTo((roofRearZ + rearGlassBaseZ) / 2 - 0.04, cabinBottomY + (roofY - cabinBottomY) * 0.55, rearGlassBaseZ, cabinBottomY + 0.02);
+        cabinShape.lineTo(windBaseZ, cabinBottomY);
+        extrudedSideProfile(cabinShape, W - 0.42, glassSolid, 0.05, 0.04, 20);
+
+        // roof panel
+        const roofShape = new THREE.Shape();
+        roofShape.moveTo(roofFrontZ + 0.08, roofY - 0.11);
+        roofShape.quadraticCurveTo((roofFrontZ + roofRearZ)/2, roofY + 0.03, roofRearZ + 0.06, roofY - 0.08);
+        roofShape.quadraticCurveTo(roofRearZ - 0.04, roofY - 0.20, rearGlassBaseZ + 0.16, roofY - 0.34);
+        roofShape.lineTo(rearGlassBaseZ + 0.26, roofY - 0.28);
+        roofShape.quadraticCurveTo(roofRearZ + 0.04, roofY - 0.11, roofRearZ + 0.10, roofY - 0.10);
+        roofShape.quadraticCurveTo((roofFrontZ + roofRearZ)/2 + 0.02, roofY - 0.01, roofFrontZ + 0.12, roofY - 0.12);
+        roofShape.lineTo(roofFrontZ + 0.08, roofY - 0.11);
+        extrudedSideProfile(roofShape, W - 0.36, paint, 0.035, 0.03, 18);
+
+        // window frames / pillars
+        const cabinHalfW = (W - 0.42) / 2;
+        function pillar(sign, zBottom, yBottom, zTop, yTop, across, mat) {
+          const len = Math.hypot(zTop - zBottom, yTop - yBottom);
+          const ang = Math.atan2(zTop - zBottom, yTop - yBottom);
+          return noShadow(box(0.04, len, across, mat, sign*(cabinHalfW+0.02), (yBottom+yTop)/2, (zBottom+zTop)/2, ang, 0, 0));
+        }
+        [-1,1].forEach(sign => {
+          pillar(sign, windBaseZ + 0.02, cabinBottomY + 0.03, roofFrontZ + 0.03, roofY - 0.09, 0.10, paint); // A
+          noShadow(box(0.035, Math.max(0.2, roofY-cabinBottomY-0.18), 0.08, blackGloss, sign*(cabinHalfW+0.02), (cabinBottomY+roofY)/2 - 0.02, (roofFrontZ+roofRearZ)/2 - 0.03)); // B
+          pillar(sign, rearGlassBaseZ + 0.05, cabinBottomY + 0.05, roofRearZ - 0.01, roofY - 0.10, 0.18, paint); // C Hofmeister
+          // window trim
+          noShadow(box(0.02, 0.03, Math.abs(windBaseZ-rearGlassBaseZ)*0.9, chromeMat, sign*(cabinHalfW+0.005), cabinBottomY + 0.05, (windBaseZ+rearGlassBaseZ)/2));
+          // side window glass
+          const win = noShadow(box(0.01, (roofY-cabinBottomY)*0.62, Math.abs(windBaseZ-rearGlassBaseZ)*0.62, glassMat, sign*(cabinHalfW+0.015), cabinBottomY + (roofY-cabinBottomY)*0.5, (windBaseZ+rearGlassBaseZ)/2 + 0.02));
+        });
+        // windshield / rear glass panes
+        const windshield = noShadow(box(W - 0.56, 0.72, 0.04, glassMat, 0, cabinBottomY + (roofY-cabinBottomY)*0.48, windBaseZ - 0.02, -0.72, 0, 0));
+        const rearGlass = noShadow(box(W - 0.62, 0.58, 0.04, glassMat, 0, cabinBottomY + (roofY-cabinBottomY)*0.45, rearGlassBaseZ + 0.05, 0.78, 0, 0));
+
+        // interior hint
+        noShadow(box(W - 0.72, 0.08, L * 0.34, interiorMat, 0, cabinBottomY + 0.08, -0.05));
+        noShadow(box(W - 0.9, 0.32, 0.08, interiorMat, 0, cabinBottomY + 0.28, 0.42)); // dashboard
+        [-0.28, 0.28].forEach(x => noShadow(box(0.34, 0.26, 0.42, interiorMat, x, cabinBottomY + 0.20, -0.05))); // seats
+
+        // ===== Front face (BMW kidney grille + bumper) =====
+        // bumper
+        box(W * 0.92, 0.28, 0.26, paintSoft, 0, bottomY + 0.24, frontFaceZ - 0.08);
+        noShadow(box(W * 0.88, 0.16, 0.10, blackGloss, 0, bottomY + 0.16, frontFaceZ + 0.01)); // lower intake
+        noShadow(box(W * 0.62, 0.025, 0.02, chromeMat, 0, bottomY + 0.235, frontFaceZ + 0.055));
+        // side intakes
+        [-1,1].forEach(sign => {
+          noShadow(box(0.34, 0.14, 0.08, blackGloss, sign * W * 0.34, bottomY + 0.16, frontFaceZ - 0.01, 0, sign*0.35, 0));
+          noShadow(box(0.28, 0.015, 0.02, chromeMat, sign * W * 0.34, bottomY + 0.225, frontFaceZ + 0.04, 0, sign*0.35, 0));
+        });
+        // splitter
+        box(W * 0.84, 0.04, 0.22, blackGloss, 0, bottomY + 0.01, frontFaceZ + 0.04);
+
+        // kidney grilles
+        const grilleY = bottomY + 0.30; // tall M4-style grille
+        [-1,1].forEach(sign => {
+          const surround = noShadow(addMesh(new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.018, 10, 28), blackGloss), sign*0.20, grilleY, frontFaceZ + 0.02, -0.08, 0, 0));
+          surround.scale.set(0.98, 1.4, 1);
+          const kidney = noShadow(addMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.05,24), blackGloss), sign*0.20, grilleY, frontFaceZ + 0.0, Math.PI/2, 0, 0));
+          kidney.scale.set(1,1,1.65); // tall vertical kidney
+          for (let i=-2;i<=2;i++) {
+            noShadow(box(0.022, 0.42, 0.012, darkChrome, sign*0.20 + i*0.045, grilleY, frontFaceZ + 0.04, -0.08, 0, 0));
+          }
+          if (sign > 0) {
+            // tiny M badge on the right kidney, like the M4 in the photo
+            [0x5ecbff, 0x1c4fb4, 0xff2d55].forEach(function (c, i) {
+              noShadow(box(0.022, 0.035, 0.01, new THREE.MeshBasicMaterial({ color: c }), 0.26 + i * 0.028, grilleY + 0.13, frontFaceZ + 0.05, -0.08, 0, 0.35));
+            });
+          }
+        });
+        noShadow(box(0.05, 0.44, 0.04, paint, 0, grilleY, frontFaceZ + 0.005, -0.08, 0, 0));
+
+        // hood lines / power dome
+        box(W * 0.34, 0.03, L * 0.34, paintSoft, 0, topY + 0.03, L * 0.30, 0.10, 0, 0);
+        [-1,1].forEach(sign => noShadow(box(0.018, 0.01, L * 0.30, new THREE.MeshStandardMaterial({color:0x000000,transparent:true,opacity:0.25}), sign*W*0.19, topY + 0.035, L * 0.29, 0.14, 0, 0)));
+
+        // BMW roundel on hood
+        addRoundel(0, topY - 0.01, frontZ - 0.22, -0.35, 1.0);
+
+        // ===== Headlights (modern BMW style with angel-eye rings) =====
+        [-1,1].forEach(sign => {
+          const hg = new THREE.Group();
+          hg.position.set(sign * W * 0.33, noseY + 0.02, frontFaceZ - 0.02);
+          hg.rotation.y = sign * 0.45;
+          car.add(hg);
+          box(0.62, 0.16, 0.10, blackGloss, 0, 0, 0, 0, 0, 0, hg);
+          noShadow(box(0.56, 0.12, 0.015, new THREE.MeshStandardMaterial({color:0x1a1d22, metalness:0.6, roughness:0.25}), 0, 0, 0.05, 0, 0, 0, hg));
+          // angel eyes / DRL rings
+          [ -0.14, 0.14 ].forEach((px,i) => {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.008, 10, 28), whiteGlow);
+            ring.position.set(px, -0.01, 0.058);
+            hg.add(ring);
+            const lens = new THREE.Mesh(new THREE.CircleGeometry(0.045, 20), new THREE.MeshBasicMaterial({color:0xdff4ff}));
+            lens.position.set(px, -0.01, 0.055);
+            hg.add(lens);
+          });
+          // top LED eyebrow + chevron DRL (M4 arrow lights)
+          noShadow(box(0.52, 0.018, 0.01, whiteGlow, 0, 0.048, 0.06, 0, 0, 0, hg));
+          noShadow(box(0.24, 0.022, 0.012, whiteGlow, -0.13, -0.035, 0.062, 0, 0, 0.7, hg));
+          noShadow(box(0.24, 0.022, 0.012, whiteGlow, 0.13, -0.035, 0.062, 0, 0, -0.7, hg));
+          // turn signal strip
+          noShadow(box(0.16, 0.03, 0.01, amberMat, sign*0.23, -0.045, 0.055, 0, 0, 0, hg));
+          // clear lens cover
+          const lensCover = noShadow(box(0.60, 0.14, 0.02, new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:0.18,roughness:0.05,metalness:0.1}), 0, 0, 0.068, 0, 0, 0, hg));
+        });
+
+        // front plate
+        const plate = noShadow(box(0.58, 0.12, 0.02, blackGloss, 0, bottomY + 0.30, frontFaceZ + 0.05)); // black M4 plate
+        noShadow(box(0.08, 0.12, 0.005, new THREE.MeshBasicMaterial({color:0x1e5bd7}), -0.25, bottomY + 0.30, frontFaceZ + 0.062));
+
+        // ===== Side details =====
+        [-1,1].forEach(sign => {
+          const sideX = sign * (W/2 - 0.01);
+          // side skirt
+          box(0.09, 0.12, L * 0.46, blackGloss, sideX, bottomY + 0.10, -0.02);
+          // character line
+          noShadow(box(0.02, 0.02, L * 0.68, chromeMat, sideX - sign*0.01, topY - 0.16, -0.02));
+          // lower door sculpt
+          noShadow(box(0.015, 0.10, L * 0.50, new THREE.MeshStandardMaterial({color:0x000000,transparent:true,opacity:0.12}), sideX - sign*0.005, bottomY + 0.28, -0.04));
+          // door handles
+          [L*0.10, -L*0.14].forEach(zp => noShadow(box(0.04, 0.035, 0.24, chromeMat, sideX + sign*0.01, topY - 0.20, zp)));
+          // door seams
+          [windBaseZ - 0.28, -L*0.11].forEach(zp => noShadow(box(0.01, 0.42, 0.015, new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.25}), sideX + sign*0.002, bottomY + 0.36, zp)));
+          // fender vent / M badge area
+          if (!s.oldFashioned) {
+            noShadow(box(0.03, 0.08, 0.34, blackGloss, sideX, topY - 0.18, L * 0.28));
+            [0,1,2].forEach(i => noShadow(box(0.034, 0.012, 0.24, darkChrome, sideX, topY - 0.16 + i*0.022, L*0.28)));
+            if (isPlayer && stripeColors && stripeColors.length >= 3) {
+              stripeColors.slice(0,3).forEach((c,i) => {
+                noShadow(box(0.04, 0.07, 0.032, new THREE.MeshBasicMaterial({color:c}), sideX + sign*0.005, topY - 0.18, L*0.31 + i*0.042, 0.35, 0, 0));
+              });
+            }
+          }
+          // side marker
+          noShadow(box(0.01, 0.03, 0.10, amberMat, sideX + sign*0.01, topY - 0.20, L*0.34));
+          noShadow(box(0.01, 0.03, 0.10, new THREE.MeshBasicMaterial({color:0xff4a4a}), sideX + sign*0.01, topY - 0.20, -L*0.36));
+        });
+
+        // mirrors
+        [-1,1].forEach(sign => {
+          const mx = sign * (W/2 + 0.10);
+          const my = cabinBottomY + 0.20;
+          const mz = windBaseZ - 0.18;
+          noShadow(box(0.18, 0.04, 0.06, paint, sign*(W/2 + 0.02), my - 0.03, mz, 0, 0, 0));
+          const cap = addMesh(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.16), blackGloss), mx, my, mz); // carbon mirror cap
+          cap.castShadow = true;
+          noShadow(box(0.20, 0.09, 0.015, glassMat, mx, my, mz - 0.075));
+          noShadow(box(0.015, 0.02, 0.10, amberMat, mx + sign*0.10, my - 0.01, mz));
+        });
+
+        // ===== Rear (L-shaped taillights, bumper, exhaust) =====
+        // trunk lip
+        box(W * 0.78, 0.05, 0.34, blackGloss, 0, deckY + 0.01, rearZ + 0.18, 0.16, 0, 0); // carbon ducktail spoiler
+        // rear bumper
+        box(W * 0.92, 0.26, 0.24, paintSoft, 0, bottomY + 0.22, rearFaceZ + 0.08);
+        noShadow(box(W * 0.70, 0.16, 0.08, blackGloss, 0, bottomY + 0.16, rearFaceZ - 0.01));
+        [-0.35,-0.12,0.12,0.35].forEach(x => noShadow(box(0.03, 0.14, 0.06, trimMat, x*W*0.7, bottomY + 0.16, rearFaceZ - 0.04)));
+
+        // taillights (BMW L style)
+        [-1,1].forEach(sign => {
+          const tg = new THREE.Group();
+          tg.position.set(sign * W * 0.30, topY - 0.06, rearFaceZ + 0.02);
+          tg.rotation.y = -sign * 0.35;
+          car.add(tg);
+          box(0.62, 0.14, 0.06, tailDark, 0, 0, 0, 0,0,0,tg);
+          // L shape bars
+          noShadow(box(0.50, 0.03, 0.015, tailMat, 0, 0.03, -0.035, 0,0,0,tg));
+          noShadow(box(0.03, 0.10, 0.015, tailMat, sign*0.20, -0.01, -0.035, 0,0,0,tg));
+          // inner glow
+          noShadow(box(0.24, 0.025, 0.012, new THREE.MeshBasicMaterial({color:0xff8088}), -sign*0.06, -0.02, -0.034, 0,0,0,tg));
+          // reverse light
+          noShadow(box(0.10, 0.04, 0.012, warmGlow, -sign*0.10, 0.00, -0.034, 0,0,0,tg));
+        });
+        // center light bar
+        noShadow(box(W * 0.72, 0.025, 0.02, new THREE.MeshBasicMaterial({color:0xff2b3a}), 0, topY - 0.08, rearFaceZ - 0.01));
+
+        // rear badge
+        addRoundel(0, topY - 0.08, rearFaceZ - 0.01, Math.PI, 0.9);
+        // model badge suggestion
+        noShadow(box(0.36, 0.04, 0.005, chromeMat, W*0.20, topY - 0.08, rearFaceZ - 0.01));
+
+        // rear plate
+        noShadow(box(0.62, 0.15, 0.02, plateMat, 0, bottomY + 0.34, rearFaceZ - 0.02));
+        noShadow(box(0.08, 0.15, 0.005, new THREE.MeshBasicMaterial({color:0x1e5bd7}), -0.27, bottomY + 0.34, rearFaceZ - 0.032));
+
+        // quad exhausts (M4 style: twin tips each side)
+        [-1,1].forEach(sign => {
+          [-0.09, 0.09].forEach(off => {
+            cyl(0.048, 0.058, 0.14, chromeMat, sign * W * 0.28 + off, bottomY + 0.15, rearFaceZ - 0.06, Math.PI/2, 0, 0);
+            noShadow(cyl(0.036, 0.036, 0.02, blackGloss, sign * W * 0.28 + off, bottomY + 0.15, rearFaceZ - 0.125, Math.PI/2, 0, 0));
+          });
+        });
+
+        // ===== Wheels (realistic multi-spoke BMW style) =====
+        const wheelX = W / 2 - 0.10;
+        const tireGeo = new THREE.TorusGeometry(wheelR * 0.78, s.wheelWidth * 0.34, 14, 28);
+        const treadGeo = new THREE.CylinderGeometry(wheelR * 0.78, wheelR * 0.78, s.wheelWidth * 0.58, 28);
+        const rimOuter = new THREE.CylinderGeometry(wheelR * 0.62, wheelR * 0.62, 0.06, 28);
+        const rimInner = new THREE.CylinderGeometry(wheelR * 0.56, wheelR * 0.56, 0.07, 28);
+        const hubGeo = new THREE.CylinderGeometry(wheelR * 0.18, wheelR * 0.22, 0.08, 20);
+        const discGeo = new THREE.CylinderGeometry(wheelR * 0.50, wheelR * 0.50, 0.025, 28);
+        const spokeGeo = new THREE.BoxGeometry(0.055, wheelR * 0.50, 0.10);
+
+        [[-1, wheelZ], [1, wheelZ], [-1, -wheelZ], [1, -wheelZ]].forEach(([sign, wz]) => {
+          const wg = new THREE.Group();
+          wg.position.set(sign * wheelX, wheelY, wz);
+          car.add(wg);
+
+          // tire
+          const tire = addMesh(new THREE.Mesh(treadGeo, tireMat), 0,0,0, 0,0,Math.PI/2, wg);
+          const sidewall = addMesh(new THREE.Mesh(tireGeo, tireMat), 0,0,0, 0,Math.PI/2,0, wg);
+          // brake disc + caliper
+          noShadow(addMesh(new THREE.Mesh(discGeo, discMat), sign*0.05, 0, 0, 0,0,Math.PI/2, wg));
+          const cal = noShadow(box(0.10, wheelR*0.36, wheelR*0.27, caliperMat, sign*0.04, wheelR*0.34, 0, -0.25, 0, 0, wg)); // big red M caliper
+          // rim
+          addMesh(new THREE.Mesh(rimOuter, rimMat), sign*0.065, 0, 0, 0,0,Math.PI/2, wg);
+          addMesh(new THREE.Mesh(rimInner, rimDark), sign*0.055, 0, 0, 0,0,Math.PI/2, wg);
+          // spokes (BMW-style multi spoke / Y)
+          const spokeCount = isPlayer ? 10 : 7;
+          for (let i=0; i<spokeCount; i++) {
+            const a = (i / spokeCount) * Math.PI * 2;
+            const pivot = new THREE.Group();
+            pivot.rotation.x = a;
+            wg.add(pivot);
+            addMesh(new THREE.Mesh(spokeGeo, rimMat), sign*0.07, wheelR*0.28, 0, 0,0, 0.12, pivot);
+            if (isPlayer && i % 2 === 0) {
+              const p2 = new THREE.Group(); p2.rotation.x = a + 0.10; wg.add(p2);
+              noShadow(addMesh(new THREE.Mesh(new THREE.BoxGeometry(0.04, wheelR*0.44, 0.06), rimMat), sign*0.072, wheelR*0.26, 0, 0,0,0.16, p2));
+            }
+          }
+          // hub
+          addMesh(new THREE.Mesh(hubGeo, rimMat), sign*0.085, 0, 0, 0,0,Math.PI/2, wg);
+          // BMW roundel on hub
+          const badge = new THREE.Group();
+          badge.position.set(sign*0.12, 0, 0);
+          badge.rotation.y = sign * Math.PI/2;
+          wg.add(badge);
+          noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.07, 24), new THREE.MeshBasicMaterial({color:0x111317})), 0,0,0.001,0,0,0,badge));
+          noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.052, 24), new THREE.MeshBasicMaterial({color:0xf2f5f8})), 0,0,0.002,0,0,0,badge));
+          const bBlue = new THREE.MeshBasicMaterial({color:0x2b7de9});
+          noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.049, 16, 0, Math.PI/2), bBlue), 0,0,0.003,0,0,0,badge));
+          noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.049, 16, Math.PI, Math.PI/2), bBlue), 0,0,0.003,0,0,0,badge));
+        });
+
+        // subtle ground shadow / underglow
+        if (isPlayer) {
+          const glow = new THREE.Mesh(
+            new THREE.PlaneGeometry(W - 0.1, L - 0.3),
+            new THREE.MeshBasicMaterial({ color: 0x3fcfff, transparent: true, opacity: 0.08, depthWrite: false })
+          );
+          glow.rotation.x = -Math.PI / 2;
+          glow.position.y = 0.04;
+          car.add(glow);
+        } else {
+          // simple shadow plane under AI cars for realism
+          const sh = new THREE.Mesh(
+            new THREE.PlaneGeometry(W, L - 0.2),
+            new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false })
+          );
+          sh.rotation.x = -Math.PI / 2;
+          sh.position.y = 0.03;
+          car.add(sh);
+        }
+
+        car.userData.baseY = 0;
+        return car;
+      }
+
+
+      // ---------- Player / Garage car selection ----------
+      const CAR_OPTIONS = [
+        { id: 'm3blue', name: 'BMW M3 Blue', bodyColor: 0x0f62ff, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 0 },
+        { id: 'm4white', name: 'BMW M4 White', bodyColor: 0xe6e7ea, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 300 },
+        { id: 'm5black', name: 'BMW M5 Black', bodyColor: 0x17191d, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 600 },
+        { id: 'm4red', name: 'BMW M4 Red', bodyColor: 0xc62828, stripeColors: [0x111318, 0x2b4fa3, 0x5ecbff], price: 900 }
+      ];
+      function loadOwnedCars() {
+        try {
+          const raw = JSON.parse(localStorage.getItem('bmwOwnedCars') || '["m3blue"]');
+          const arr = Array.isArray(raw) ? raw.filter(id => CAR_OPTIONS.some(c => c.id === id)) : ['m3blue'];
+          return arr.includes('m3blue') ? arr : ['m3blue', ...arr];
+        } catch { return ['m3blue']; }
+      }
+      let ownedCars = loadOwnedCars();
+      let selectedCarId = localStorage.getItem('bmwSelectedCar') || 'm3blue';
+      if (!CAR_OPTIONS.some(c => c.id === selectedCarId)) selectedCarId = 'm3blue';
+      if (!ownedCars.includes(selectedCarId)) selectedCarId = 'm3blue';
+
+      let player = null;
+      function getSelectedCarDef() {
+        return CAR_OPTIONS.find(c => c.id === selectedCarId) || CAR_OPTIONS[0];
+      }
+      function buildPlayerCar() {
+        if (player) scene.remove(player);
+        const def = getSelectedCarDef();
+        player = makeBMWCar({ bodyColor: def.bodyColor, isPlayer: true, stripeColors: def.stripeColors });
+        player.position.set(LANE_X[1], 0, 3.5);
+        player.rotation.set(0, Math.PI, 0);
+        scene.add(player);
+      }
+      buildPlayerCar();
+
+      // Exhaust particles (simple)
+      const exhaustPieces = [];
+      function spawnExhaustBurst(boost = false) {
+        const count = boost ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(
+            new THREE.SphereGeometry(boost ? 0.12 : 0.08, 6, 6),
+            new THREE.MeshBasicMaterial({ color: boost ? 0x9be7ff : 0xcfd6dd, transparent: true, opacity: boost ? 0.7 : 0.35 })
+          );
+          m.position.set(
+            player.position.x + (Math.random() - 0.5) * 0.35,
+            0.42 + Math.random() * 0.1,
+            player.position.z + 2.2
+          );
+          m.userData.vz = 5 + Math.random() * 3;
+          m.userData.vy = 0.4 + Math.random() * 0.6;
+          m.userData.life = boost ? 0.35 : 0.25;
+          m.userData.maxLife = m.userData.life;
+          scene.add(m);
+          exhaustPieces.push(m);
+        }
+      }
+
+      // ---------- Enemies ----------
+      const enemies = [];
+      const enemyColors = [0xe6e7ea, 0x2b2f36, 0xc62828, 0x111318, 0x1a6b52, 0xd48a1c, 0x7a4bc2, 0x6f8191, 0xf0c04a, 0x4cc9f0, 0x0f62ff, 0x8b5cf6];
+
+      // A big catalog of car "eras" (1890 -> 2030). We generate many variants so traffic feels huge and varied.
+      const CAR_MODELS = [];
+      function addModel(name, yearFrom, yearTo, style, weight = 1) {
+        CAR_MODELS.push({ name, yearFrom, yearTo, style, weight });
+      }
+      addModel('Veteran 1890', 1890, 1910, { length:3.6, width:1.7, height:0.6, cabinHeight:0.7, cabinLength:1.2, cabinY:1.05, cabinZ:-0.3, hoodLength:0.9, trunkLength:0.6, wheelRadius:0.42, wheelWidth:0.22, glassTint:0xd8f1ff, chrome:0xd7c38a, oldFashioned:true }, 2);
+      addModel('Brass Era 1910', 1910, 1930, { length:3.9, width:1.75, height:0.58, cabinHeight:0.65, cabinLength:1.3, cabinY:1.06, cabinZ:-0.25, hoodLength:1.1, trunkLength:0.7, wheelRadius:0.4, wheelWidth:0.24, chrome:0xe0c977, oldFashioned:true }, 2);
+      addModel('Classic 1930', 1930, 1950, { length:4.3, width:1.85, height:0.58, cabinHeight:0.6, cabinLength:1.7, cabinY:1.06, cabinZ:-0.2, hoodLength:1.4, trunkLength:1.0, wheelRadius:0.38, wheelWidth:0.26, chrome:0xd8d8d8, oldFashioned:true }, 2);
+      addModel('Postwar 1950', 1950, 1970, { length:4.5, width:1.95, height:0.56, cabinHeight:0.55, cabinLength:1.8, cabinY:1.06, cabinZ:-0.2, hoodLength:1.3, trunkLength:1.1, wheelRadius:0.36, wheelWidth:0.28, chrome:0xd0d6de }, 2);
+      addModel('Wedge 1970', 1970, 1990, { length:4.2, width:1.85, height:0.5, cabinHeight:0.5, cabinLength:1.6, cabinY:1.0, cabinZ:-0.15, hoodLength:1.2, trunkLength:0.9, wheelRadius:0.34, wheelWidth:0.28, glassTint:0xaed8ff }, 2);
+      addModel('Modern 1990', 1990, 2010, { length:4.2, width:1.9, height:0.55, cabinHeight:0.52, cabinLength:1.8, cabinY:1.06, cabinZ:-0.2, hoodLength:1.2, trunkLength:0.9, wheelRadius:0.35, wheelWidth:0.28 }, 3);
+      addModel('Aero 2010', 2010, 2025, { length:4.3, width:1.95, height:0.52, cabinHeight:0.5, cabinLength:1.7, cabinY:1.04, cabinZ:-0.18, hoodLength:1.25, trunkLength:0.95, wheelRadius:0.36, wheelWidth:0.3, glassTint:0x9fd7ff }, 3);
+      addModel('Concept 2030', 2025, 2031, { length:4.4, width:2.0, height:0.48, cabinHeight:0.46, cabinLength:1.6, cabinY:1.0, cabinZ:-0.1, hoodLength:1.2, trunkLength:1.0, wheelRadius:0.37, wheelWidth:0.32, glassTint:0x8fd3ff, chrome:0xbfefff, futuristic:true }, 3);
+      // Expand into many named variants (gives 13,000,000,000+ "cars" by ID range conceptually; we sample from a large catalog)
+      const CAR_CATALOG = [];
+      for (let year = 1890; year <= 2030; year++) {
+        const base = CAR_MODELS.find(m => year >= m.yearFrom && year <= m.yearTo) || CAR_MODELS[CAR_MODELS.length - 1];
+        for (let v = 0; v < 8; v++) { // 141 years * 8 = 1128 curated variants
+          CAR_CATALOG.push({
+            name: base.name + ' · ' + year + ' · V' + (v + 1),
+            year,
+            style: { ...base.style },
+            color: enemyColors[(year + v * 3) % enemyColors.length]
+          });
+        }
+      }
+      // Virtual pool size (the "garage universe" the player asked for)
+      const VIRTUAL_CAR_POOL = 13000000000; // 13,000,000,000
+
+      function pickTrafficCar() {
+        // Pick a visible variant from the large catalog, but tag it with a virtual ID from the huge pool.
+        const variant = CAR_CATALOG[Math.floor(Math.random() * CAR_CATALOG.length)];
+        // Use a safe integer range for the displayed ID suffix (JS numbers are safe up to 9e15; we show a big label)
+        const virtualId = Math.floor(Math.random() * 1000000000); // representative slice of the 13B pool
+        const color = enemyColors[Math.floor(Math.random() * enemyColors.length)];
+        return { ...variant, color, virtualId };
+      }
+
+      function spawnEnemy() {
+        const lane = Math.floor(Math.random() * LANE_X.length);
+        const tooClose = enemies.some(e => e.userData.lane === lane && e.position.z > -55);
+        if (tooClose) return;
+
+        // Difficulty ramps clearly from easy -> hard as level increases (standalone levels).
+        const difficulty = Math.min(1, Math.pow((level - 1) / 70, 0.85) + (score / 500));
+
+        const pick = pickTrafficCar();
+        const car = makeBMWCar({
+          bodyColor: pick.color,
+          isPlayer: false,
+          style: pick.style
+        });
+        car.position.set(LANE_X[lane], 0, -95 - Math.random() * 14);
+        car.userData.lane = lane;
+        car.userData.targetX = LANE_X[lane];
+        car.userData.speedOffset = 0.34 + Math.random() * (0.30 + difficulty * 0.40); // faster traffic
+        car.userData.passed = false;
+        car.userData.swerve = Math.random() < Math.min(0.55, 0.04 + difficulty * 0.55);
+        car.userData.swerveTimer = 0.7 + Math.random() * 1.4;
+        car.userData.meta = pick;
+        scene.add(car);
+        enemies.push(car);
+
+        // Second car (ramps in)
+        if (Math.random() < Math.min(0.9, 0.15 + difficulty * 0.85)) {
+          const otherLanes = [0,1,2].filter(l => l !== lane);
+          const lane2 = otherLanes[Math.floor(Math.random() * otherLanes.length)];
+          const tooClose2 = enemies.some(e => e.userData.lane === lane2 && e.position.z > -70);
+          if (!tooClose2) {
+            const pick2 = pickTrafficCar();
+            const car2 = makeBMWCar({ bodyColor: pick2.color, isPlayer: false, style: pick2.style });
+            car2.position.set(LANE_X[lane2], 0, -118 - Math.random() * 22);
+            car2.userData.lane = lane2;
+            car2.userData.targetX = LANE_X[lane2];
+            car2.userData.speedOffset = 0.34 + Math.random() * (0.30 + difficulty * 0.40);
+            car2.userData.passed = false;
+            car2.userData.swerve = Math.random() < Math.min(0.5, 0.03 + difficulty * 0.5);
+            car2.userData.swerveTimer = 0.7 + Math.random() * 1.5;
+            car2.userData.meta = pick2;
+            scene.add(car2);
+            enemies.push(car2);
+          }
+        }
+
+        // Third car at higher difficulty (leaves one tight gap)
+        if (difficulty > 0.15 && Math.random() < Math.min(0.55, (difficulty - 0.1) * 0.7)) {
+          const used = new Set(enemies.filter(e => e.position.z < -55).map(e => e.userData.lane));
+          const freeLane = [0,1,2].find(l => !used.has(l));
+          if (freeLane !== undefined) {
+            const pick3 = pickTrafficCar();
+            const car3 = makeBMWCar({ bodyColor: pick3.color, isPlayer: false, style: pick3.style });
+            car3.position.set(LANE_X[freeLane], 0, -150 - Math.random() * 18);
+            car3.userData.lane = freeLane;
+            car3.userData.targetX = LANE_X[freeLane];
+            car3.userData.speedOffset = 0.4 + Math.random() * (0.3 + difficulty * 0.35);
+            car3.userData.passed = false;
+            car3.userData.swerve = Math.random() < Math.min(0.4, difficulty * 0.45);
+            car3.userData.swerveTimer = 0.9 + Math.random() * 1.4;
+            car3.userData.meta = pick3;
+            scene.add(car3);
+            enemies.push(car3);
+          }
+        }
+      }
+
+      // ---------- Upgrades / Economy ----------
+      const UPGRADE_MAX = 5;
+      const UPGRADE_BASE_COST = 100;
+      function loadUpgrade(key) {
+        const v = Number(localStorage.getItem(key) || 1);
+        return Math.min(UPGRADE_MAX, Math.max(1, Math.floor(v)));
+      }
+      function saveUpgrade(key, val) { localStorage.setItem(key, String(val)); }
+
+      let cash = Number(localStorage.getItem('bmwCash') || 0);
+      let upgrades = {
+        engine: loadUpgrade('bmwUpEngine'),
+        brakes: loadUpgrade('bmwUpBrakes'),
+        handling: loadUpgrade('bmwUpHandling')
+      };
+
+      function upgradeCost(level) {
+        // level is current level (1..5). cost to go next.
+        return UPGRADE_BASE_COST * level;
+      }
+
+      function getTuning() {
+        // Engine: higher top speed and a bit more boost
+        const engine = upgrades.engine - 1;   // 0..4
+        const brakes = upgrades.brakes - 1;
+        const handling = upgrades.handling - 1;
+        return {
+          maxSpeed: 68,                       // 68 units = 1000 km/h
+          accel: 0.35 + engine * 0.08,        // slow gas (engine upgrade = a bit quicker)
+          overboost: 0,                       // unused
+          brakePower: 18 + brakes * 2,        // 18..26 (can stop the car)
+          brakeResponse: 5 + brakes * 0.8,    // 5..8.2
+          handling: 9 + handling * 1.8        // 9..16.2
+        };
+      }
+
+      function updateCarStats() {
+        const def = getSelectedCarDef();
+        const tier = def.price >= 900 ? 85 : def.price >= 600 ? 75 : def.price >= 300 ? 65 : 55;
+        const speedPct = Math.min(98, tier + (upgrades.engine - 1) * 4);
+        const accelPct = Math.min(98, 40 + (upgrades.engine - 1) * 12);
+        const handlingPct = Math.min(98, 40 + (upgrades.handling - 1) * 12);
+        const brakingPct = Math.min(98, 40 + (upgrades.brakes - 1) * 12);
+        if (statsCarNameEl) statsCarNameEl.textContent = def.name;
+        if (statSpeedFill) statSpeedFill.style.width = speedPct + '%';
+        if (statAccelFill) statAccelFill.style.width = accelPct + '%';
+        if (statHandlingFill) statHandlingFill.style.width = handlingPct + '%';
+        if (statBrakingFill) statBrakingFill.style.width = brakingPct + '%';
+      }
+
+      function refreshGarageUI() {
+        cashHud.textContent = String(Math.floor(cash));
+        lvlEngineEl.textContent = 'Lv ' + upgrades.engine;
+        lvlBrakesEl.textContent = 'Lv ' + upgrades.brakes;
+        lvlHandlingEl.textContent = 'Lv ' + upgrades.handling;
+
+        const setBtn = (btn, level) => {
+          if (level >= UPGRADE_MAX) {
+            btn.textContent = 'MAX';
+            btn.disabled = true;
+          } else {
+            const cost = upgradeCost(level);
+            btn.textContent = 'Buy $' + cost;
+            btn.disabled = cash < cost;
+          }
+        };
+        setBtn(buyEngineBtn, upgrades.engine);
+        setBtn(buyBrakesBtn, upgrades.brakes);
+        setBtn(buyHandlingBtn, upgrades.handling);
+
+        renderCarList();
+        updateCarStats();
+      }
+
+      // ---------- Save / Load (coin saver) ----------
+      const SAVE_KEY = 'bmwTurboLaneSaveV1';
+      function getSaveData() {
+        return {
+          v: 1,
+          savedAt: Date.now(),
+          cash: Math.floor(cash),
+          best,
+          bestLevel,
+          level,
+          selectedCarId,
+          ownedCars: Array.isArray(ownedCars) ? ownedCars.slice() : ['m3blue'],
+          upgrades: { ...upgrades }
+        };
+      }
+
+      function showSaveStatus(text, ok = true) {
+        if (!saveStatusEl) return;
+        saveStatusEl.textContent = text;
+        saveStatusEl.style.color = ok ? '#8fe0b2' : '#ffb3b3';
+        clearTimeout(showSaveStatus._t);
+        showSaveStatus._t = setTimeout(() => {
+          if (saveStatusEl) { saveStatusEl.textContent = 'Auto-saves coins & progress'; saveStatusEl.style.color = '#8fb3a0'; }
+        }, 1800);
+      }
+
+      function saveGame(manual = false) {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(getSaveData()));
+          // keep legacy keys in sync
+          localStorage.setItem('bmwCash', String(Math.floor(cash)));
+          localStorage.setItem('bmwTurboLane3dBest', String(best));
+          localStorage.setItem(STORAGE_BEST_LEVEL, String(bestLevel));
+          localStorage.setItem(STORAGE_LEVEL, String(level));
+          localStorage.setItem('bmwSelectedCar', selectedCarId);
+          localStorage.setItem('bmwOwnedCars', JSON.stringify(ownedCars));
+          saveUpgrade('bmwUpEngine', upgrades.engine);
+          saveUpgrade('bmwUpBrakes', upgrades.brakes);
+          saveUpgrade('bmwUpHandling', upgrades.handling);
+          if (manual) showSaveStatus('Saved!', true);
+          return true;
+        } catch (e) {
+          if (manual) showSaveStatus('Save failed', false);
+          return false;
+        }
+      }
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return false;
+          const s = JSON.parse(raw);
+          if (!s || typeof s !== 'object') return false;
+          if (typeof s.cash === 'number' && isFinite(s.cash)) cash = Math.max(0, Math.floor(s.cash));
+          if (typeof s.best === 'number' && isFinite(s.best)) best = Math.max(0, Math.floor(s.best));
+          if (typeof s.bestLevel === 'number' && isFinite(s.bestLevel)) bestLevel = Math.min(MAX_LEVEL, Math.max(1, Math.floor(s.bestLevel)));
+          if (typeof s.level === 'number' && isFinite(s.level)) level = Math.min(MAX_LEVEL, Math.max(1, Math.floor(s.level)));
+          if (Array.isArray(s.ownedCars)) {
+            ownedCars = s.ownedCars.filter(id => CAR_OPTIONS.some(c => c.id === id));
+            if (!ownedCars.includes('m3blue')) ownedCars.unshift('m3blue');
+          }
+          if (typeof s.selectedCarId === 'string' && CAR_OPTIONS.some(c => c.id === s.selectedCarId)) selectedCarId = s.selectedCarId;
+          if (!ownedCars.includes(selectedCarId)) selectedCarId = 'm3blue';
+          if (s.upgrades && typeof s.upgrades === 'object') {
+            upgrades.engine = Math.min(UPGRADE_MAX, Math.max(1, Math.floor(Number(s.upgrades.engine) || upgrades.engine)));
+            upgrades.brakes = Math.min(UPGRADE_MAX, Math.max(1, Math.floor(Number(s.upgrades.brakes) || upgrades.brakes)));
+            upgrades.handling = Math.min(UPGRADE_MAX, Math.max(1, Math.floor(Number(s.upgrades.handling) || upgrades.handling)));
+          }
+          pendingNextLevel = Math.min(MAX_LEVEL, level + 1);
+          lastClearedLevel = level;
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function renderCarList() {
+        if (!carListEl) return;
+        selectedCarNameEl.textContent = getSelectedCarDef().name;
+        carListEl.innerHTML = '';
+        CAR_OPTIONS.forEach(car => {
+          const owned = ownedCars.includes(car.id);
+          const selected = selectedCarId === car.id;
+
+          const card = document.createElement('div');
+          card.className = 'car-card' + (selected ? ' selected' : '') + (!owned ? ' locked' : '');
+
+          const preview = document.createElement('div');
+          preview.className = 'car-preview';
+          const swatch = document.createElement('div');
+          swatch.className = 'car-swatch';
+          const hex = '#' + car.bodyColor.toString(16).padStart(6, '0');
+          swatch.style.background = `linear-gradient(180deg, ${hex}, rgba(0,0,0,0.25))`;
+          swatch.style.border = '1px solid rgba(255,255,255,0.25)';
+          preview.appendChild(swatch);
+
+          const name = document.createElement('div');
+          name.className = 'car-name';
+          name.textContent = car.name;
+
+          const meta = document.createElement('div');
+          meta.className = 'car-meta';
+          meta.textContent = owned ? (selected ? 'Ready to drive' : 'Owned') : `Locked - $${car.price}`;
+
+          const action = document.createElement('div');
+          action.className = 'car-action';
+          action.textContent = selected ? 'Selected' : (owned ? 'Click to select' : (cash >= car.price ? 'Click to buy' : `Need $${car.price - Math.floor(cash)} more`));
+
+          card.appendChild(preview);
+          card.appendChild(name);
+          card.appendChild(meta);
+          card.appendChild(action);
+
+          card.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (selected) return;
+            if (owned) selectCar(car.id);
+            else buyCar(car.id);
+          });
+
+          carListEl.appendChild(card);
+        });
+      }
+
+      function buyCar(carId) {
+        const car = CAR_OPTIONS.find(c => c.id === carId);
+        if (!car || ownedCars.includes(carId)) return;
+        if (cash < car.price) return;
+        cash -= car.price;
+        ownedCars.push(carId);
+        selectedCarId = carId;
+        localStorage.setItem('bmwCash', String(Math.floor(cash)));
+        localStorage.setItem('bmwOwnedCars', JSON.stringify(ownedCars));
+        localStorage.setItem('bmwSelectedCar', selectedCarId);
+        buildPlayerCar();
+        refreshGarageUI();
+        saveGame(false);
+      }
+
+      function selectCar(carId) {
+        if (!ownedCars.includes(carId)) return;
+        selectedCarId = carId;
+        localStorage.setItem('bmwSelectedCar', selectedCarId);
+        buildPlayerCar();
+        refreshGarageUI();
+        saveGame(false);
+      }
+
+      function buyUpgrade(type) {
+        const current = upgrades[type];
+        if (current >= UPGRADE_MAX) return;
+        const cost = upgradeCost(current);
+        if (cash < cost) return;
+        cash -= cost;
+        upgrades[type] = current + 1;
+        localStorage.setItem('bmwCash', String(Math.floor(cash)));
+        if (type === 'engine') saveUpgrade('bmwUpEngine', upgrades[type]);
+        if (type === 'brakes') saveUpgrade('bmwUpBrakes', upgrades[type]);
+        if (type === 'handling') saveUpgrade('bmwUpHandling', upgrades[type]);
+        refreshGarageUI();
+        saveGame(false);
+      }
+
+      // ---------- State ----------
+      const CAR_CATALOG_INFO = { total: 13000000000, from: 1890, to: 2030 };
+      const MAX_LEVEL = 9000;
+      const STORAGE_LEVEL = 'bmwLevel';
+      const STORAGE_BEST_LEVEL = 'bmwBestLevel';
+      let state = 'start'; // start | playing | paused | over | levelcomplete
+      let score = 0;
+      let best = Number(localStorage.getItem('bmwTurboLane3dBest') || 0);
+      let bestLevel = Math.min(MAX_LEVEL, Math.max(1, Number(localStorage.getItem(STORAGE_BEST_LEVEL) || 1)));
+      let level = Math.min(MAX_LEVEL, Math.max(1, Number(localStorage.getItem(STORAGE_LEVEL) || 1)));
+      let speed = 0;           // world speed units/sec
+      let distance = 0;
+      let levelDistance = 0;
+      let spawnTimer = 0;
+      let playerLane = 1;
+      let playerTargetX = LANE_X[1];
+      let playerTilt = 0;
+      let shakeTime = 0;
+      let shakeMag = 0;
+      let exhaustTimer = 0;
+      let pendingNextLevel = level;
+      let lastClearedLevel = level;
+      // Load saved progress (coins, upgrades, cars, levels)
+      loadSave();
+      // Rebuild player car in case a saved car was loaded
+      buildPlayerCar();
+
+      function levelGoal(lvl) {
+        // Each level is its own stage. Goal grows gently so levels 1..9000 all feel playable.
+        return Math.round(7000 + 800 * Math.log2(1 + lvl));
+      }
+
+      function levelBonus(lvl) {
+        return 50 + Math.floor(lvl * 2);
+      }
+
+      function updateLevelHud() {
+        if (levelHud) levelHud.textContent = String(level);
+        if (startLevelEl) startLevelEl.textContent = String(level);
+      }
+
+      function updateLevelSelectUI() {
+        if (levelSelectNum) {
+          if ('value' in levelSelectNum) levelSelectNum.value = String(level);
+          else levelSelectNum.textContent = String(level);
+        }
+        if (startBtn) startBtn.textContent = 'Start Level ' + level;
+        if (restartBtn) restartBtn.textContent = 'Retry Level ' + level;
+        if (levelGoalText) levelGoalText.textContent = 'Goal: drive ' + Math.round(levelGoal(level)) + 'm to clear this level. (Each level is a standalone run)';
+        if (prevLevelBtn) prevLevelBtn.disabled = level <= 1;
+        if (nextLevelBtn) nextLevelBtn.disabled = level >= MAX_LEVEL;
+      }
+
+      let levelToastTimer = null;
+      function showLevelToast(text) {
+        if (!levelToast) return;
+        levelToast.textContent = text;
+        levelToast.style.opacity = '1';
+        levelToast.style.transform = 'translateX(-50%) translateY(0)';
+        clearTimeout(levelToastTimer);
+        levelToastTimer = setTimeout(() => {
+          levelToast.style.opacity = '0';
+          levelToast.style.transform = 'translateX(-50%) translateY(-8px)';
+        }, 1800);
+      }
+
+      bestHud.textContent = String(best);
+      updateLevelHud();
+      updateLevelSelectUI();
+      refreshGarageUI();
+
+      // ---------- Camera modes ----------
+      const CAMERA_MODE_NAMES = ['Chase', 'Hood', 'Cinematic'];
+      let cameraMode = 0;
+      const camTargetPos = new THREE.Vector3();
+      const camLookTarget = new THREE.Vector3();
+      let showcaseAngle = 0;
+
+      function cycleCamera() {
+        cameraMode = (cameraMode + 1) % CAMERA_MODE_NAMES.length;
+        if (camModeName) camModeName.textContent = CAMERA_MODE_NAMES[cameraMode];
+      }
+      if (camModeName) camModeName.textContent = CAMERA_MODE_NAMES[cameraMode];
+
+      // ---------- Input ----------
+      const keys = {};
+      function isGasDown() {
+        return !!(keys['w'] || keys['W'] || keys['ArrowUp']);
+      }
+      function isBrakeDown() {
+        return !!(keys['s'] || keys['S'] || keys['ArrowDown']);
+      }
+      function isReverseDown() {
+        return !!(keys['r'] || keys['R']);
+      }
+
+      function moveLane(dir) {
+        if (state !== 'playing') return;
+        const next = playerLane + dir;
+        if (next < 0 || next > 2) return;
+        playerLane = next;
+        playerTargetX = LANE_X[playerLane];
+      }
+
+      function resetGame() {
+        score = 0;
+        distance = 0;
+        levelDistance = 0;
+        speed = 0;
+        spawnTimer = 0.8;
+        playerLane = 1;
+        playerTargetX = LANE_X[1];
+        player.position.set(LANE_X[1], 0, 3.5);
+        player.rotation.set(0, Math.PI, 0);
+        playerTilt = 0;
+        shakeTime = 0;
+        shakeMag = 0;
+        exhaustTimer = 0;
+        updateLevelHud();
+        updateLevelSelectUI();
+
+        // Remove enemies
+        for (const e of enemies) scene.remove(e);
+        enemies.length = 0;
+
+        // Remove exhaust
+        for (const p of exhaustPieces) scene.remove(p);
+        exhaustPieces.length = 0;
+
+        // Reset lane lines
+        laneLines.forEach((dash, i) => {
+          const row = Math.floor(i / 2);
+          dash.position.z = 10 - row * 7;
+        });
+
+        // Reset scenery layout
+        let zCursor = 10;
+        let buildingCount = 0;
+        for (const s of scenery) {
+          if (s.type === 'building') {
+            s.group.position.z = zCursor;
+            buildingCount++;
+            if (buildingCount % 2 === 0) zCursor -= 12;
+          } else if (s.type === 'tree') {
+            s.group.position.z = zCursor + 2;
+          } else {
+            s.group.position.z = zCursor - 2;
+          }
+        }
+
+        scoreHud.textContent = '0';
+        speedHud.textContent = '0 km/h';
+        if (levelProgressHud) levelProgressHud.textContent = 'Goal 0%';
+        if (trafficHud) trafficHud.textContent = '1890-2030';
+      }
+
+      function hideOverlays() {
+        startOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+        levelCompleteOverlay.classList.add('hidden');
+      }
+
+      function goToGarage() {
+        saveGame(false);
+        state = 'start';
+        hideOverlays();
+        startOverlay.classList.remove('hidden');
+        updateLevelHud();
+        updateLevelSelectUI();
+      }
+
+      function startGame(startLevel = level) {
+        level = Math.min(MAX_LEVEL, Math.max(1, Math.floor(startLevel)));
+        pendingNextLevel = Math.min(MAX_LEVEL, level + 1);
+        localStorage.setItem(STORAGE_LEVEL, String(level));
+        saveGame(false);
+        resetGame();
+        state = 'playing';
+        hideOverlays();
+        showLevelToast('Level ' + level + ' — go!');
+      }
+
+      function pauseGame() {
+        if (state !== 'playing') return;
+        state = 'paused';
+        pauseOverlay.classList.remove('hidden');
+      }
+
+      function resumeGame() {
+        if (state !== 'paused') return;
+        state = 'playing';
+        pauseOverlay.classList.add('hidden');
+      }
+
+      function completeLevel() {
+        if (state !== 'playing') return;
+        state = 'levelcomplete';
+        const clearedLevel = level;
+        lastClearedLevel = clearedLevel;
+        const bonus = levelBonus(clearedLevel);
+        cash += bonus;
+        localStorage.setItem('bmwCash', String(Math.floor(cash)));
+
+        // Unlock/save next level as the default selection
+        pendingNextLevel = Math.min(MAX_LEVEL, clearedLevel + 1);
+        if (pendingNextLevel > bestLevel) {
+          bestLevel = pendingNextLevel;
+          localStorage.setItem(STORAGE_BEST_LEVEL, String(bestLevel));
+        }
+        localStorage.setItem(STORAGE_LEVEL, String(pendingNextLevel));
+
+        refreshGarageUI();
+        saveGame(false);
+        completeLevelEl.textContent = String(clearedLevel);
+        completeScoreEl.textContent = String(score);
+        completeBonusEl.textContent = '+$' + bonus;
+        levelCompleteMsg.textContent = clearedLevel >= MAX_LEVEL
+          ? 'You beat the final level! You can replay any level.'
+          : 'You cleared level ' + clearedLevel + '. Ready for level ' + pendingNextLevel + '?';
+        nextLevelPlayBtn.textContent = clearedLevel >= MAX_LEVEL ? 'Play Again' : 'Next Level (' + pendingNextLevel + ')';
+        nextLevelPlayBtn.style.display = clearedLevel >= MAX_LEVEL ? 'none' : 'block';
+        replayLevelBtn.textContent = 'Replay Level ' + clearedLevel;
+        // Make the level selector default to the next level when returning to menu
+        level = pendingNextLevel;
+        updateLevelHud();
+        updateLevelSelectUI();
+        levelCompleteOverlay.classList.remove('hidden');
+      }
+
+      function gameOver() {
+        state = 'over';
+        shakeTime = 0.35;
+        shakeMag = 0.35;
+        playCrashSound();
+        if (score > best) {
+          best = score;
+          localStorage.setItem('bmwTurboLane3dBest', String(best));
+          bestHud.textContent = String(best);
+        }
+        // Earn cash based on score (distance) for the attempt
+        const earned = Math.floor(score * 2 + distance * 0.015);
+        cash += earned;
+        localStorage.setItem('bmwCash', String(Math.floor(cash)));
+        earnedCashEl.textContent = String(earned);
+        refreshGarageUI();
+        saveGame(false);
+
+        finalScoreEl.textContent = String(score);
+        if (finalLevelEl) finalLevelEl.textContent = String(level);
+        finalBestEl.textContent = String(best);
+        const msgs = [
+          "That BMW deserved better. Run it back.",
+          "Traffic had other plans. Go again.",
+          "Close call... until it wasn't.",
+          "Clean run, messy ending. One more lap."
+        ];
+        gameOverMsg.textContent = msgs[Math.floor(Math.random() * msgs.length)] + ' (Level ' + level + ')';
+        setTimeout(() => {
+          if (state === 'over') gameOverOverlay.classList.remove('hidden');
+        }, 450);
+      }
+
+      // ---------- Audio (simple) ----------
+      let audioCtx = null;
+      let engineOsc = null;
+      let engineOsc2 = null;
+      let engineGain = null;
+      let engineFilter = null;
+      let audioReady = false;
+      let brakeNoiseNode = null;
+      let brakeGain = null;
+
+      function initAudio() {
+        if (audioReady) {
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          return;
+        }
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+          engineGain = audioCtx.createGain();
+          engineGain.gain.value = 0.0001;
+          engineFilter = audioCtx.createBiquadFilter();
+          engineFilter.type = 'lowpass';
+          engineFilter.frequency.value = 500;
+          engineFilter.Q.value = 2;
+
+          engineOsc = audioCtx.createOscillator();
+          engineOsc.type = 'sawtooth';
+          engineOsc.frequency.value = 70;
+          engineOsc2 = audioCtx.createOscillator();
+          engineOsc2.type = 'square';
+          engineOsc2.frequency.value = 140;
+
+          const mix = audioCtx.createGain();
+          mix.gain.value = 0.25;
+          engineOsc.connect(engineFilter);
+          engineOsc2.connect(mix);
+          mix.connect(engineFilter);
+          engineFilter.connect(engineGain);
+          engineGain.connect(audioCtx.destination);
+          engineOsc.start();
+          engineOsc2.start();
+
+          // Brake noise (subtle)
+          const bufferSize = 2 * audioCtx.sampleRate;
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+          brakeNoiseNode = audioCtx.createBufferSource();
+          brakeNoiseNode.buffer = noiseBuffer;
+          brakeNoiseNode.loop = true;
+          const brakeFilter = audioCtx.createBiquadFilter();
+          brakeFilter.type = 'bandpass';
+          brakeFilter.frequency.value = 900;
+          brakeFilter.Q.value = 1.2;
+          brakeGain = audioCtx.createGain();
+          brakeGain.gain.value = 0.0001;
+          brakeNoiseNode.connect(brakeFilter);
+          brakeFilter.connect(brakeGain);
+          brakeGain.connect(audioCtx.destination);
+          brakeNoiseNode.start();
+
+          audioReady = true;
+        } catch (_) {}
+      }
+
+      function updateEngineSound(dt) {
+        if (!audioReady || !audioCtx || !engineGain) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const running = state === 'playing';
+        const gas = running && isGasDown();
+        const braking = running && isBrakeDown() && speed > 8;
+        const target = !running ? 0.0001 : (gas ? 0.09 : (braking ? 0.03 : 0.045));
+        engineGain.gain.value += (target - engineGain.gain.value) * Math.min(1, dt * 8);
+        const base = 55 + (speed / 45) * 70;
+        const freq = braking ? Math.max(45, base - 15) : (gas ? base + 35 : base);
+        engineOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.06);
+        engineOsc2.frequency.setTargetAtTime(freq * 2, audioCtx.currentTime, 0.06);
+        engineFilter.frequency.setTargetAtTime(gas ? 1000 : (braking ? 320 : 520), audioCtx.currentTime, 0.08);
+
+        if (brakeGain) {
+          const bTarget = braking ? 0.025 : 0.0001;
+          brakeGain.gain.value += (bTarget - brakeGain.gain.value) * Math.min(1, dt * 10);
+        }
+      }
+
+      function playCrashSound() {
+        if (!audioReady || !audioCtx) return;
+        try {
+          const t = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(130, t);
+          osc.frequency.exponentialRampToValueAtTime(35, t + 0.25);
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + 0.36);
+        } catch (_) {}
+      }
+
+      function playHorn() {
+        if (!audioReady || !audioCtx) return;
+        try {
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          const t = audioCtx.currentTime;
+          const out = audioCtx.createGain();
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.exponentialRampToValueAtTime(0.11, t + 0.02);
+          out.gain.setValueAtTime(0.11, t + 0.26);
+          out.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 1800;
+
+          [415, 523].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.value = freq;
+            g.gain.value = i === 0 ? 0.7 : 0.45;
+            osc.connect(g);
+            g.connect(filter);
+            osc.start(t);
+            osc.stop(t + 0.42);
+          });
+
+          filter.connect(out);
+          out.connect(audioCtx.destination);
+        } catch (_) {}
+      }
+
+      // Horn scares nearby traffic ahead into the next lane (timing matters)
+      let hornCooldown = 0;
+      function honkTraffic() {
+        if (state !== 'playing') return;
+        const now = performance.now();
+        if (now < hornCooldown) return;
+        hornCooldown = now + 1100; // longer cooldown so you can't spam it
+        for (const e of enemies) {
+          // Only affects cars that are very close ahead
+          if (e.position.z >= player.position.z || e.position.z < -40) continue;
+          const lane = e.userData.lane;
+          const away = lane === playerLane
+            ? (lane === 0 ? 1 : lane === 2 ? -1 : (Math.random() < 0.5 ? -1 : 1))
+            : Math.sign(lane - playerLane);
+          const options = [lane + away, lane - away]
+            .filter(l => l >= 0 && l < LANE_X.length && l !== lane && l !== playerLane);
+          let targetLane = lane;
+          for (const l of options) {
+            const blocked = enemies.some(o => o !== e && o.userData.lane === l && Math.abs(o.position.z - e.position.z) < 11);
+            if (!blocked) { targetLane = l; break; }
+          }
+          // Sometimes a panicked car doesn't move (harder)
+          if (targetLane !== lane && Math.random() > 0.15) {
+            e.userData.lane = targetLane;
+            e.userData.targetX = LANE_X[targetLane];
+          }
+        }
+      }
+
+      // ---------- Update ----------
+      function update(dt) {
+        // Engine sound always updates smoothly
+        updateEngineSound(dt);
+
+        if (state !== 'playing') {
+          if (state === 'over') {
+            // settle camera shake
+            if (shakeTime > 0) shakeTime -= dt;
+          }
+          return;
+        }
+
+        // Speed: gas = forward (slow gas), R = reverse/back, S/Down = brake. Capped at 1000 km/h forward.
+        const tuning = getTuning();
+        const cruise = 18 + distance * 0.0008;
+        const maxSpeedUnits = tuning.maxSpeed; // 1000 km/h cap
+        const maxReverseUnits = tuning.maxSpeed * 0.18; // reverse cap (~180 km/h backwards)
+        if (isGasDown()) {
+          // Gentle acceleration for a "slow gas" feel
+          speed += (8 + (maxSpeedUnits - speed) * 0.02) * tuning.accel * dt;
+        } else if (isReverseDown()) {
+          const revTarget = -maxReverseUnits;
+          speed += (revTarget - speed) * Math.min(1, dt * 3);
+        } else if (isBrakeDown()) {
+          const dec = tuning.brakePower * tuning.brakeResponse * 0.5 * dt;
+          speed = speed > 0 ? Math.max(0, speed - dec) : Math.min(0, speed + dec);
+        } else if (speed < 0) {
+          // Rolling backwards with R released: coast to a stop
+          speed = Math.min(0, speed + tuning.brakePower * 0.3 * dt);
+        } else {
+          const coastTarget = Math.min(maxSpeedUnits, cruise);
+          if (speed > coastTarget) {
+            speed = Math.max(coastTarget, speed - tuning.brakePower * 0.25 * dt);
+          } else {
+            speed += (coastTarget - speed) * Math.min(1, dt * 1.5);
+          }
+        }
+        speed = Math.max(-maxReverseUnits, Math.min(speed, maxSpeedUnits));
+        const step = speed * dt * 10;
+        if (step > 0) { // only forward driving counts toward score/level progress
+          distance += step;
+          levelDistance += step;
+        }
+
+        // Speedometer: 0-1000 km/h forward, negative while reversing (R)
+        const kmh = Math.round(Math.max(-1000, Math.min(1000, (speed / tuning.maxSpeed) * 1000)));
+        speedHud.textContent = (kmh < 0 ? '-' + Math.abs(kmh) : kmh) + ' km/h';
+        speedHud.style.fontSize = '20px';
+        speedHud.style.color = isBrakeDown() ? '#ffb3b3' : (isGasDown() ? '#7fd7ff' : (kmh < 0 ? '#d0a2ff' : ''));
+        if (levelProgressHud) {
+          const pct = Math.min(100, Math.floor((levelDistance / levelGoal(level)) * 100));
+          levelProgressHud.textContent = 'Goal ' + pct + '%';
+        }
+
+        const newScore = Math.floor(distance / 10);
+        if (newScore !== score) {
+          score = newScore;
+          scoreHud.textContent = String(score);
+        }
+
+        // Complete the current level when its goal distance is reached
+        if (levelDistance >= levelGoal(level)) {
+          completeLevel();
+          return;
+        }
+
+        // Move lane lines toward camera
+        for (const dash of laneLines) {
+          dash.position.z += speed * dt;
+          if (dash.position.z > 14) dash.position.z -= SEGMENT_COUNT * 3.5;
+        }
+
+        // Move wet-road neon reflection streaks with the road
+        for (const st of neonStreaks) {
+          st.position.z += speed * dt;
+          if (st.position.z > 16) st.position.z -= 14 * 13;
+        }
+
+        // Move scenery
+        for (const s of scenery) {
+          const parallax = s.type === 'cloud' ? 0.35 : 0.95;
+          s.group.position.z += speed * dt * parallax;
+          if (s.group.position.z > 30) {
+            s.group.position.z -= 260; // recycle back down the road
+            if (s.type === 'cloud') s.group.position.x = -60 + Math.random() * 120;
+          }
+        }
+
+        // Player lateral movement (handling upgrade)
+        const tuningMove = getTuning();
+        const dx = playerTargetX - player.position.x;
+        player.position.x += dx * Math.min(1, dt * tuningMove.handling);
+        const targetTilt = Math.max(-0.18, Math.min(0.18, -dx * 0.08));
+        playerTilt += (targetTilt - playerTilt) * Math.min(1, dt * 8);
+        player.rotation.z = playerTilt;
+        player.rotation.y = Math.PI - playerTilt * 0.35;
+
+        // Subtle suspension bob
+        player.position.y = Math.sin(performance.now() * 0.01) * 0.015;
+
+        // Exhaust
+        exhaustTimer -= dt;
+        const exhaustInterval = isGasDown() ? 0.03 : 0.09;
+        if (exhaustTimer <= 0) {
+          spawnExhaustBurst(isGasDown());
+          exhaustTimer = exhaustInterval;
+        }
+        for (let i = exhaustPieces.length - 1; i >= 0; i--) {
+          const p = exhaustPieces[i];
+          p.position.z += p.userData.vz * dt;
+          p.position.y += p.userData.vy * dt;
+          p.userData.life -= dt;
+          const t = Math.max(0, p.userData.life / p.userData.maxLife);
+          p.material.opacity = (isGasDown() ? 0.7 : 0.35) * t;
+          p.scale.setScalar(0.6 + (1 - t) * 1.4);
+          if (p.userData.life <= 0) {
+            scene.remove(p);
+            exhaustPieces.splice(i, 1);
+          }
+        }
+
+        // Spawn enemies (not while the player is stopped, so traffic can't pile up)
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          if (speed > 4) spawnEnemy();
+          // Easy at level 1, ramps to hard. (More cars, faster spawns.)
+          const difficulty = Math.min(1, Math.pow((level - 1) / 70, 0.85) + (score / 500));
+          const base = Math.max(0.14, 0.95 - difficulty * 0.72); // easy early, hectic later
+          spawnTimer = base + Math.random() * Math.max(0.05, 0.32 - difficulty * 0.24);
+        }
+
+        // Move enemies and check collisions
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          const eSpeed = speed * (0.55 + e.userData.speedOffset);
+          e.position.z += eSpeed * dt;
+
+          // Some cars swerve into another lane on their own (harder)
+          if (e.userData.swerve) {
+            e.userData.swerveTimer -= dt;
+            if (e.userData.swerveTimer <= 0 && e.position.z < -18 && e.position.z > -85) {
+              const dirs = [-1, 1].sort(() => Math.random() - 0.5);
+              for (const dir of dirs) {
+                const nl = e.userData.lane + dir;
+                if (nl < 0 || nl > 2) continue;
+                const blocked = enemies.some(o => o !== e && o.userData.lane === nl && Math.abs(o.position.z - e.position.z) < 12);
+                if (!blocked) {
+                  e.userData.lane = nl;
+                  e.userData.targetX = LANE_X[nl];
+                  break;
+                }
+              }
+              e.userData.swerveTimer = 1.2 + Math.random() * 1.8;
+            }
+          }
+
+          // Smoothly slide sideways when the horn scares a car out of the way
+          if (e.userData.targetX !== undefined) {
+            const sway = e.userData.targetX - e.position.x;
+            e.position.x += sway * Math.min(1, dt * 7);
+            e.rotation.z = Math.max(-0.18, Math.min(0.18, sway * 0.07));
+          }
+
+          // Collision (AABB-ish in lane space)
+          const dz = Math.abs(e.position.z - player.position.z);
+          const dxp = Math.abs(e.position.x - player.position.x);
+          if (dz < 2.7 && dxp < 1.35) {
+            gameOver();
+            return;
+          }
+
+          // Passed / cleanup
+          if (e.position.z > 16) {
+            scene.remove(e);
+            enemies.splice(i, 1);
+          }
+        }
+      }
+
+      // ---------- Render / Camera ----------
+      function render(dt) {
+        const playing = state === 'playing';
+        const gasDip = playing && isGasDown() ? -0.12 : 0;
+        let smoothing = 5;
+
+        if (state === 'start') {
+          // Slow showroom orbit around the selected BMW
+          showcaseAngle += dt * 0.45;
+          const radius = 7.8;
+          camTargetPos.set(
+            player.position.x + Math.sin(showcaseAngle) * radius,
+            3.1 + Math.sin(showcaseAngle * 0.7) * 0.5,
+            player.position.z + Math.cos(showcaseAngle) * radius
+          );
+          camLookTarget.set(player.position.x, 0.95, player.position.z);
+          smoothing = 3;
+        } else if (cameraMode === 1) {
+          // Hood / first-person view
+          camTargetPos.set(player.position.x, 1.45, player.position.z - 0.35);
+          camLookTarget.set(player.position.x, 1.2, player.position.z - 30);
+          smoothing = 12;
+        } else if (cameraMode === 2) {
+          // High cinematic view
+          camTargetPos.set(player.position.x - 4.6, 8.4 + gasDip, player.position.z + 13.5);
+          camLookTarget.set(player.position.x, 0.9, player.position.z - 22);
+          smoothing = 4;
+        } else {
+          // Chase view (default)
+          camTargetPos.set(player.position.x * 0.25, 5.2 + gasDip, player.position.z + 9.0);
+          camLookTarget.set(player.position.x * 0.15, 0.9, player.position.z - 20);
+          smoothing = 5;
+        }
+
+        camera.position.lerp(camTargetPos, Math.min(1, dt * smoothing));
+        camera.lookAt(camLookTarget);
+
+        // Hide the car model in hood view so the camera isn't inside it
+        player.visible = !(playing && cameraMode === 1);
+
+        if (shakeTime > 0) {
+          shakeTime -= dt;
+          camera.position.x += (Math.random() - 0.5) * shakeMag;
+          camera.position.y += (Math.random() - 0.5) * shakeMag * 0.4;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      // ---------- Loop ----------
+      let last = 0;
+      function loop(ts) {
+        const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+        last = ts;
+        update(dt);
+        render(dt);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      // ---------- Events ----------
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+        const block = ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','w','W','a','A','d','D','p','P','Enter'];
+        if (block.includes(e.key)) e.preventDefault();
+
+        keys[e.key] = true;
+        if (e.repeat) return;
+
+        initAudio();
+
+        if (e.key === 'h' || e.key === 'H') {
+          honkTraffic();
+          playHorn();
+          return;
+        }
+
+        if (e.key === 'c' || e.key === 'C') {
+          cycleCamera();
+          return;
+        }
+
+        if (e.key === 'p' || e.key === 'P') {
+          if (state === 'playing') pauseGame();
+          else if (state === 'paused') resumeGame();
+          return;
+        }
+
+        if (state === 'start') {
+          if (['Enter',' ','ArrowLeft','ArrowRight','ArrowUp','a','A','d','D','w','W'].includes(e.key)) {
+            startGame();
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLane(-1);
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveLane(1);
+          }
+          return;
+        }
+
+        if (state === 'paused') {
+          if (e.key === 'Enter' || e.key === ' ') resumeGame();
+          return;
+        }
+
+        if (state === 'over') {
+          if (e.key === 'Enter' || e.key === ' ') startGame(level);
+          return;
+        }
+
+        if (state === 'levelcomplete') {
+          if (e.key === 'Enter' || e.key === ' ') startGame(pendingNextLevel);
+          return;
+        }
+
+        if (state === 'playing') {
+          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLane(-1);
+          if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveLane(1);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.key] = false;
+      });
+
+      // Buttons
+      startBtn.addEventListener('click', () => { initAudio(); startGame(level); });
+      if (playBtnFloat) playBtnFloat.addEventListener('click', () => { initAudio(); startGame(level); });
+      function flashLandingEl(el) {
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const prevOutline = el.style.outline;
+        el.style.outline = '2px solid #4dd4ff';
+        setTimeout(() => { el.style.outline = prevOutline; }, 1500);
+      }
+      if (menuGarageBtn) menuGarageBtn.addEventListener('click', () => flashLandingEl(document.querySelector('.garage-panel')));
+      if (menuUpgradeBtn) menuUpgradeBtn.addEventListener('click', () => { const d = document.querySelector('.upgrade-details'); if (d) d.open = true; flashLandingEl(d); });
+      if (menuCustomizeBtn) menuCustomizeBtn.addEventListener('click', () => flashLandingEl(carListEl));
+      if (menuRacesBtn) menuRacesBtn.addEventListener('click', () => flashLandingEl(levelSelectNum));
+      if (backBtnFloat) backBtnFloat.addEventListener('click', () => { const hero = document.querySelector('.hero-panel'); if (hero) hero.scrollIntoView({ behavior: 'smooth', block: 'center' }); showLevelToast('Back to showroom'); });
+      resumeBtn.addEventListener('click', () => { initAudio(); resumeGame(); });
+      restartBtn.addEventListener('click', () => { initAudio(); startGame(level); });
+      if (nextLevelPlayBtn) nextLevelPlayBtn.addEventListener('click', () => { initAudio(); startGame(pendingNextLevel); });
+      if (replayLevelBtn) replayLevelBtn.addEventListener('click', () => { initAudio(); startGame(lastClearedLevel); });
+      if (garageFromCompleteBtn) garageFromCompleteBtn.addEventListener('click', () => { initAudio(); goToGarage(); });
+      if (levelSelectNum) {
+        const applyLevelInput = (normalize = false) => {
+          const picked = parseInt(levelSelectNum.value, 10);
+          if (Number.isFinite(picked)) level = Math.min(MAX_LEVEL, Math.max(1, picked));
+          if (normalize) levelSelectNum.value = String(level);
+          updateLevelHud();
+          if (startBtn) startBtn.textContent = 'Start Level ' + level;
+          if (restartBtn) restartBtn.textContent = 'Retry Level ' + level;
+          if (levelGoalText) levelGoalText.textContent = 'Goal: drive ' + Math.round(levelGoal(level)) + 'm to clear this level. (Each level is a standalone run)';
+          if (prevLevelBtn) prevLevelBtn.disabled = level <= 1;
+          if (nextLevelBtn) nextLevelBtn.disabled = level >= MAX_LEVEL;
+        };
+        levelSelectNum.addEventListener('input', (e) => { e.stopPropagation(); applyLevelInput(false); });
+        levelSelectNum.addEventListener('change', (e) => { e.stopPropagation(); applyLevelInput(true); });
+      }
+      if (prevLevelBtn) prevLevelBtn.addEventListener('click', (e) => { e.stopPropagation(); level = Math.max(1, level - 1); updateLevelHud(); updateLevelSelectUI(); });
+      if (nextLevelBtn) nextLevelBtn.addEventListener('click', (e) => { e.stopPropagation(); level = Math.min(MAX_LEVEL, level + 1); updateLevelHud(); updateLevelSelectUI(); });
+      buyEngineBtn.addEventListener('click', (e) => { e.stopPropagation(); buyUpgrade('engine'); });
+      buyBrakesBtn.addEventListener('click', (e) => { e.stopPropagation(); buyUpgrade('brakes'); });
+      buyHandlingBtn.addEventListener('click', (e) => { e.stopPropagation(); buyUpgrade('handling'); });
+      if (camBtn) camBtn.addEventListener('click', () => { initAudio(); cycleCamera(); });
+      if (saveGameBtn) saveGameBtn.addEventListener('click', (e) => { e.stopPropagation(); saveGame(true); });
+      if (saveQuitBtn) saveQuitBtn.addEventListener('click', (e) => { e.stopPropagation(); saveGame(true); goToGarage(); });
+
+      // Touch steering/gas
+      function bindHoldButton(btn, onDown, onUp) {
+        const down = (e) => { e.preventDefault(); btn.classList.add('active'); onDown(); };
+        const up = (e) => { e.preventDefault(); btn.classList.remove('active'); onUp(); };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointerleave', up);
+        btn.addEventListener('pointercancel', up);
+      }
+
+      bindHoldButton(btnLeft, () => { initAudio(); if (state === 'start') startGame(); if (state === 'over') startGame(); if (state === 'paused') { resumeGame(); return; } moveLane(-1); }, () => {});
+      bindHoldButton(btnRight, () => { initAudio(); if (state === 'start') startGame(); if (state === 'over') startGame(); if (state === 'paused') { resumeGame(); return; } moveLane(1); }, () => {});
+      bindHoldButton(btnGas, () => { initAudio(); keys['w'] = true; keys['ArrowUp'] = true; if (state === 'start') startGame(); }, () => { keys['w'] = false; keys['ArrowUp'] = false; });
+      bindHoldButton(btnBrake, () => { initAudio(); keys['s'] = true; keys['ArrowDown'] = true; if (state === 'start') startGame(); }, () => { keys['s'] = false; keys['ArrowDown'] = false; });
+      if (btnReverse) bindHoldButton(btnReverse, () => { initAudio(); keys['r'] = true; keys['R'] = true; if (state === 'start') startGame(); }, () => { keys['r'] = false; keys['R'] = false; });
+
+      if (btnHorn) {
+        const hornDown = (e) => { e.preventDefault(); btnHorn.classList.add('active'); initAudio(); honkTraffic(); playHorn(); };
+        const hornUp = (e) => { e.preventDefault(); btnHorn.classList.remove('active'); };
+        btnHorn.addEventListener('pointerdown', hornDown);
+        btnHorn.addEventListener('pointerup', hornUp);
+        btnHorn.addEventListener('pointerleave', hornUp);
+        btnHorn.addEventListener('pointercancel', hornUp);
+      }
+
+      // Also allow tapping the scene to start
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        initAudio();
+        if (state === 'start' || state === 'over') startGame();
+        else if (state === 'paused') resumeGame();
+      });
+
+      // Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Prevent scroll on space/arrows
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+      }, { passive: false });
+
+      // Auto-save progress/coins when leaving or hiding the page
+      window.addEventListener('beforeunload', () => { saveGame(false); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(false); });
+
+    })();
+  </script>
+</body>
+</html>
+
