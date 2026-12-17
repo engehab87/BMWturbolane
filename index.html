@@ -254,6 +254,18 @@
       margin-top: 1px;
     }
     /* Showroom landing extras (Night Racing style) */
+    .phone { position:fixed; right:18px; top:50%; transform:translateY(-50%); width:252px; height:500px; max-height:92vh; background:#0b0d12; border:3px solid #2b3038; border-radius:38px; box-shadow:0 24px 60px rgba(0,0,0,0.7), 0 0 24px rgba(56,189,248,0.25); z-index:45; padding:12px; display:none; flex-direction:column; box-sizing:border-box; }
+    .phone.open { display:flex; }
+    .phone-notch { width:90px; height:20px; background:#000; border-radius:0 0 12px 12px; margin:0 auto 4px; flex:none; }
+    .phone-screen { flex:1; border-radius:26px; background:linear-gradient(180deg,#0f2a52,#071224); padding:14px 12px; display:flex; flex-direction:column; overflow:hidden; }
+    .phone-clock { text-align:center; color:#fff; font-size:26px; font-weight:800; margin:2px 0 0; font-variant-numeric: tabular-nums; }
+    .phone-date { text-align:center; color:#9eeaff; font-size:11px; margin-bottom:12px; }
+    .phone-apps { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .phone-app { border:0; border-radius:16px; padding:10px 4px 8px; background:rgba(255,255,255,0.10); color:#fff; font-size:10px; font-weight:700; cursor:pointer; font-family:inherit; display:flex; flex-direction:column; align-items:center; gap:5px; }
+    .phone-app:hover { background:rgba(255,255,255,0.20); }
+    .phone-app .pico { font-size:24px; line-height:1; }
+    .phone-close { margin-top:auto; align-self:center; width:110px; height:22px; border-radius:99px; border:0; background:rgba(255,255,255,0.85); cursor:pointer; flex:none; }
+    @media (max-width:520px){ .phone{ right:8px; width:212px; height:440px; } }
     .side-menu { display:flex; flex-direction:column; gap:8px; margin-top:16px; align-items:stretch; text-align:left; }
     .side-btn { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.16); background:rgba(10,14,24,0.72); color:#eaf2ff; font-size:14px; font-weight:700; cursor:pointer; backdrop-filter: blur(4px); transition: border-color .15s, background .15s, transform .1s; font-family: inherit; }
     .side-btn:hover { border-color: rgba(77,212,255,0.65); background: rgba(20,40,70,0.85); }
@@ -832,13 +844,34 @@
       <button class="touch-btn horn" id="btnLight" aria-label="Toggle headlights">LIGHT</button>
       <button class="touch-btn brake" id="btnPark" aria-label="Enter parking building">PARK</button>
       <button class="touch-btn horn" id="btnWalk" aria-label="Get out of the car">WALK</button>
+      <button class="touch-btn horn" id="btnPhone" aria-label="Phone">PHONE</button>
       <button class="touch-btn brake" id="btnReverse" aria-label="Reverse">REV</button>
       <button class="touch-btn brake" id="btnBrake" aria-label="Brake">BRK</button>
       <button class="touch-btn gas" id="btnGas" aria-label="Gas">GAS</button>
     </div>
   </div>
 
-  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; Z/X = left/right signal &nbsp;|&nbsp; T = park in building &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; Y = get out / walk &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
+  <div class="phone" id="phoneEl">
+    <div class="phone-notch"></div>
+    <div class="phone-screen">
+      <div class="phone-clock" id="phoneClock">--:--</div>
+      <div class="phone-date" id="phoneDate">BMW Turbo Lane</div>
+      <div class="phone-apps">
+        <button class="phone-app" data-phone="lights"><span class="pico">&#128161;</span>Lights Q</button>
+        <button class="phone-app" data-phone="walk"><span class="pico">&#128694;</span>Walk Y</button>
+        <button class="phone-app" data-phone="park"><span class="pico">&#127979;</span>Park T</button>
+        <button class="phone-app" data-phone="horn"><span class="pico">&#128439;</span>Horn H</button>
+        <button class="phone-app" data-phone="camera"><span class="pico">&#128247;</span>Camera C</button>
+        <button class="phone-app" data-phone="home"><span class="pico">&#127968;</span>Home</button>
+        <button class="phone-app" data-phone="map"><span class="pico">&#128533;</span>Map</button>
+        <button class="phone-app" data-phone="garage"><span class="pico">&#128295;</span>Garage</button>
+        <button class="phone-app" data-phone="cash"><span class="pico">&#128176;</span>Cash</button>
+      </div>
+      <button class="phone-close" id="phoneClose" aria-label="Close phone"></button>
+    </div>
+  </div>
+
+  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; Z/X = left/right signal &nbsp;|&nbsp; T = park in building &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; Y = get out / walk &nbsp;|&nbsp; M = phone &nbsp;|&nbsp; E = enter house/garage &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
 
   <script src="three.min.js"></script>
   <script>
@@ -907,6 +940,44 @@
       const btnLight = document.getElementById('btnLight');
       const btnPark = document.getElementById('btnPark');
       const btnWalk = document.getElementById('btnWalk');
+      const btnPhone = document.getElementById('btnPhone');
+      const phoneEl = document.getElementById('phoneEl');
+      const phoneClockEl = document.getElementById('phoneClock');
+      const phoneDateEl = document.getElementById('phoneDate');
+      let phoneOpen = false;
+      function updatePhoneClock() {
+        const d = new Date();
+        if (phoneClockEl) phoneClockEl.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        if (phoneDateEl) phoneDateEl.textContent = d.toLocaleDateString();
+      }
+      setInterval(updatePhoneClock, 1000);
+      updatePhoneClock();
+      function togglePhone() {
+        phoneOpen = !phoneOpen;
+        if (phoneEl) phoneEl.classList.toggle('open', phoneOpen);
+        if (phoneOpen) showLevelToast('📱 Phone open (M to close)');
+      }
+      document.querySelectorAll('.phone-app').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          initAudio();
+          const act = btn.getAttribute('data-phone');
+          if (act === 'lights') toggleHeadlights();
+          else if (act === 'walk') toggleWalk();
+          else if (act === 'park') tryParkInBuilding();
+          else if (act === 'horn') { honkTraffic(); playHorn(); }
+          else if (act === 'camera') cycleCamera();
+          else if (act === 'home') showLevelToast(walking ? '🏠 Your HOME is on the right side - walk to its blue door, press E to enter' : '🏠 Your house is on the right side (HOME sign) - stop there, press Y to get out, E at the door to enter');
+          else if (act === 'map') {
+            let bestDz = 1e9;
+            parkingBuildings.forEach(function (g) { const dz = Math.abs(g.position.z - player.position.z); if (dz < bestDz) bestDz = dz; });
+            showLevelToast('🗺 Nearest parking building: ' + Math.round(bestDz) + 'm away');
+          }
+          else if (act === 'garage') showLevelToast('🔧 Your garage is with your house on the right (MY GARAGE sign) - press T by it to park inside');
+          else if (act === 'cash') showLevelToast('💰 Cash: $' + Math.floor(cash));
+        });
+      });
+      const phoneCloseBtn = document.getElementById('phoneClose');
+      if (phoneCloseBtn) phoneCloseBtn.addEventListener('click', function () { togglePhone(); });
       const cashHud = document.getElementById('cashHud');
       const lvlEngineEl = document.getElementById('lvlEngine');
       const lvlBrakesEl = document.getElementById('lvlBrakes');
@@ -1814,6 +1885,105 @@
         }
       }
 
+      // House interior (entered on foot with E at your HOME door)
+      let houseInteriorGroup = null;
+      let insideHouse = false;
+      let houseReturnPos = null;
+      function makeHouseInterior() {
+        const g = new THREE.Group();
+        const floorMat = new THREE.MeshLambertMaterial({ color: 0x9a6b4f });
+        const wallMat = new THREE.MeshLambertMaterial({ color: 0xe8dcc3 });
+        const woodMat = new THREE.MeshLambertMaterial({ color: 0x6b4a30 });
+        function iBox(w, h, d, mat, x, y, z) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          m.position.set(x, y, z);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          g.add(m);
+          return m;
+        }
+        iBox(12, 0.2, 14, floorMat, 0, 0.1, 0);
+        iBox(5, 0.05, 3.6, new THREE.MeshLambertMaterial({ color: 0x8a2f3f }), 0, 0.22, 0.5);
+        iBox(12, 3.2, 0.3, wallMat, 0, 1.6, -7);
+        iBox(0.3, 3.2, 14, wallMat, -6, 1.6, 0);
+        iBox(0.3, 3.2, 14, wallMat, 6, 1.6, 0);
+        iBox(5, 3.2, 0.3, wallMat, -3.5, 1.6, 7);
+        iBox(5, 3.2, 0.3, wallMat, 3.5, 1.6, 7);
+        iBox(2, 0.9, 0.3, wallMat, 0, 2.75, 7);
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 1.2), new THREE.MeshBasicMaterial({ color: 0x2bff88, transparent: true, opacity: 0.55 }));
+        pad.position.set(0, 0.23, 6.2);
+        g.add(pad);
+        const exitSign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: makeTextSignLocal('EXIT', '#14532d') }));
+        exitSign.position.set(0, 2.5, 6.8);
+        exitSign.rotation.y = Math.PI;
+        g.add(exitSign);
+        const sofaMat = new THREE.MeshLambertMaterial({ color: 0x3a6ea5 });
+        iBox(3.2, 0.7, 1.1, sofaMat, -3.2, 0.55, -4.6);
+        iBox(3.2, 1.0, 0.35, sofaMat, -3.2, 1.0, -5.05);
+        iBox(1.9, 0.4, 0.95, woodMat, -3.2, 0.4, -3.2);
+        iBox(3.0, 0.5, 0.6, woodMat, -3.2, 0.45, -6.5);
+        const tv = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 0.12), new THREE.MeshBasicMaterial({ color: 0x66ccff }));
+        tv.position.set(-3.2, 1.55, -6.55);
+        g.add(tv);
+        iBox(0.4, 2.2, 3.0, woodMat, -5.7, 1.3, -1);
+        [0xe4572e, 0xf2a007, 0x2a9d8f, 0x7c5cbf, 0xd64550, 0x4cc9f0].forEach(function (bc, bi) {
+          iBox(0.3, 0.5, 0.22, new THREE.MeshLambertMaterial({ color: bc }), -5.65, 0.75 + (bi > 2 ? 0.85 : 0), -2.1 + (bi % 3) * 0.7);
+        });
+        iBox(2.2, 0.5, 3.4, woodMat, 4.2, 0.45, -4.6);
+        iBox(2.0, 0.35, 3.2, new THREE.MeshLambertMaterial({ color: 0xf2f0e8 }), 4.2, 0.8, -4.6);
+        iBox(2.05, 0.16, 2.0, new THREE.MeshLambertMaterial({ color: 0x1450c8 }), 4.2, 1.0, -4.15);
+        iBox(1.2, 0.2, 0.7, new THREE.MeshLambertMaterial({ color: 0xffffff }), 4.2, 1.05, -5.9);
+        iBox(3.4, 0.95, 0.9, new THREE.MeshLambertMaterial({ color: 0xd8dee8 }), -4.0, 0.68, 6.2);
+        iBox(3.4, 0.08, 0.9, new THREE.MeshBasicMaterial({ color: 0x222831 }), -4.0, 1.2, 6.2);
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.5, 10), new THREE.MeshLambertMaterial({ color: 0xa85f3a }));
+        pot.position.set(5.3, 0.45, -6.2);
+        pot.castShadow = true;
+        g.add(pot);
+        const fol = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), new THREE.MeshLambertMaterial({ color: 0x2e8b57 }));
+        fol.position.set(5.3, 1.15, -6.2);
+        fol.castShadow = true;
+        g.add(fol);
+        const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.7, 8), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+        lampPole.position.set(-5.4, 1.05, -5.9);
+        g.add(lampPole);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffdf9e }));
+        bulb.position.set(-5.4, 2.0, -5.9);
+        g.add(bulb);
+        const pl = new THREE.PointLight(0xffdf9e, 0.8, 10);
+        pl.position.set(0, 2.4, -1);
+        g.add(pl);
+        g.position.set(120, 0, -200);
+        scene.add(g);
+        return g;
+      }
+      function tryEnterHouse() {
+        if (!walking || !humanGroup) return;
+        if (!insideHouse) {
+          if (!personalPropertyGroup) { showLevelToast('Your HOME is on the right side (HOME sign)'); return; }
+          const doorX = personalPropertyGroup.position.x + 1.5 - 4.6;
+          const doorZ = personalPropertyGroup.position.z + 8;
+          if (Math.hypot(humanGroup.position.x - doorX, humanGroup.position.z - doorZ) < 3.4) {
+            if (!houseInteriorGroup) houseInteriorGroup = makeHouseInterior();
+            houseReturnPos = humanGroup.position.clone();
+            insideHouse = true;
+            humanGroup.position.set(120, 0.2, -194.4);
+            humanGroup.rotation.y = Math.PI;
+            showLevelToast('🏠 Inside your house - WASD walk, E at green pad to leave');
+          } else {
+            showLevelToast('Go to your HOME blue door (right side), then press E');
+          }
+        } else {
+          if (Math.hypot(humanGroup.position.x - 120, humanGroup.position.z + 194.4) < 3) {
+            insideHouse = false;
+            if (houseReturnPos) humanGroup.position.copy(houseReturnPos);
+            humanGroup.position.y = 0;
+            showLevelToast('Outside your house');
+          } else {
+            showLevelToast('Go to the green EXIT pad by the door');
+          }
+        }
+      }
+
       // Exhaust particles (simple)
       const exhaustPieces = [];
       function spawnExhaustBurst(boost = false) {
@@ -2123,11 +2293,21 @@
       makeTrafficLight(-1, -140, 5.5);
 
       // ---------- Normal town houses ----------
-      function makeHouse(sideSign, zPos) {
+      function makeHouse(sideSign, zPos, typeIdx) {
         const group = new THREE.Group();
-        const wallColors = [0xe8dcc3, 0xd9c6a5, 0xc9d4e3, 0xe3c9c9, 0xcfe0cf];
-        const wallMat = new THREE.MeshLambertMaterial({ color: wallColors[Math.floor(Math.random() * wallColors.length)] });
-        const roofMat = new THREE.MeshLambertMaterial({ color: 0x8a4b3a });
+        // Four house types: cottage, townhouse, villa, cabin - every home has its own type
+        const TYPES = [
+          { w: 5, h: 3, d: 6, roof: 'pitch', angle: 0.62, wall: 0xe8dcc3, roofCol: 0x8a4b3a, door: 0x5b3a24 },
+          { w: 4.2, h: 5.4, d: 5.4, roof: 'pitch', angle: 0.35, wall: 0xb98a6b, roofCol: 0x5d6066, door: 0x243b53 },
+          { w: 7, h: 3.6, d: 6.5, roof: 'flat', angle: 0, wall: 0xf0e6d2, roofCol: 0x9a948a, door: 0x1450c8 },
+          { w: 4.6, h: 2.7, d: 5.4, roof: 'steep', angle: 0.95, wall: 0x7a5230, roofCol: 0x4a4238, door: 0x1f5130 }
+        ];
+        const T = TYPES[((typeIdx || 0) % 4 + 4) % 4];
+        const wallMat = new THREE.MeshLambertMaterial({ color: T.wall });
+        const roofMat = new THREE.MeshLambertMaterial({ color: T.roofCol });
+        const trimMat = new THREE.MeshLambertMaterial({ color: 0xf5f2ea });
+        const concreteMat = new THREE.MeshLambertMaterial({ color: 0x9aa0a8 });
+        const bushMat = new THREE.MeshLambertMaterial({ color: 0x2e7d46 });
         function hBox(w, h, d, mat, x, y, z, rz) {
           const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
           m.position.set(x, y, z);
@@ -2137,16 +2317,66 @@
           group.add(m);
           return m;
         }
-        hBox(5, 3, 6, wallMat, 0, 1.5, 0);
-        hBox(3.2, 0.14, 6.6, roofMat, -1.35, 3.85, 0, 0.62);
-        hBox(3.2, 0.14, 6.6, roofMat, 1.35, 3.85, 0, -0.62);
-        hBox(0.5, 0.9, 0.5, new THREE.MeshLambertMaterial({ color: 0x9a8f85 }), 1.4, 4.4, -1.6);
-        hBox(0.09, 1.9, 1.0, new THREE.MeshLambertMaterial({ color: 0x5b3a24 }), -sideSign * 2.53, 0.95, 0);
+        const faceX = -sideSign * (T.w / 2);
+        hBox(T.w, T.h, T.d, wallMat, 0, T.h / 2, 0);
+        if (T.roof === 'flat') {
+          hBox(T.w + 0.5, 0.22, T.d + 0.5, roofMat, 0, T.h + 0.18, 0);
+          hBox(0.18, 0.55, T.d + 0.5, roofMat, faceX - sideSign * 0.2, T.h + 0.45, 0);
+          hBox(1.3, 0.12, T.d * 0.7, concreteMat, faceX - sideSign * 0.65, 2.45, 0);
+          hBox(0.06, 0.5, T.d * 0.7, trimMat, faceX - sideSign * 1.28, 2.75, 0);
+        } else {
+          const panelW = T.w * 0.64, panelX = T.w * 0.27;
+          const panelY = T.h + (T.roof === 'steep' ? 1.0 : 0.75);
+          hBox(panelW, 0.14, T.d + 0.6, roofMat, -panelX, panelY, 0, T.angle);
+          hBox(panelW, 0.14, T.d + 0.6, roofMat, panelX, panelY, 0, -T.angle);
+          hBox(0.5, 0.9, 0.5, new THREE.MeshLambertMaterial({ color: 0x9a8f85 }), T.w * 0.28, panelY + 0.55, -T.d * 0.25);
+        }
+        // Door + knob
+        hBox(0.09, 2.0, 1.05, new THREE.MeshLambertMaterial({ color: T.door }), faceX - sideSign * 0.03, 1.0, 0);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }));
+        knob.position.set(faceX - sideSign * 0.12, 1.0, 0.35);
+        group.add(knob);
+        // Porch: slab, step, posts, little roof
+        hBox(1.5, 0.14, 2.2, concreteMat, faceX - sideSign * 0.8, 0.07, 0);
+        hBox(0.8, 0.22, 1.4, concreteMat, faceX - sideSign * 1.55, 0.11, 0);
+        hBox(1.8, 0.09, 2.4, roofMat, faceX - sideSign * 0.85, 2.55, 0, sideSign * 0.15);
+        [-1.0, 1.0].forEach(function (pz) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 8), trimMat);
+          post.position.set(faceX - sideSign * 1.5, 1.25, pz);
+          post.castShadow = true;
+          group.add(post);
+        });
+        // Path from porch to the sidewalk
+        hBox(3.4, 0.07, 1.3, concreteMat, faceX - sideSign * 3.2, 0.035, 0);
+        // Windows with white frames (two rows on tall townhouses)
+        const winRows = T.h > 4.5 ? [1.6, 4.1] : [Math.min(1.9, T.h - 0.9)];
         const winMat = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
-        [-1.7, 1.7].forEach(function (wz) {
-          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 1.1), winMat);
-          win.position.set(-sideSign * 2.53, 1.9, wz);
-          group.add(win);
+        winRows.forEach(function (wy) {
+          [-1.7, 1.7].forEach(function (wz) {
+            hBox(0.07, 1.02, 1.24, trimMat, faceX - sideSign * 0.02, wy, wz);
+            const win = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.88, 1.1), winMat);
+            win.position.set(faceX - sideSign * 0.06, wy, wz);
+            group.add(win);
+          });
+        });
+        // Front fence with a gap at the path + rails
+        [-3, -2.1, -1.3, 1.3, 2.1, 3].forEach(function (fz) {
+          hBox(0.08, 1.05, 0.18, trimMat, faceX - sideSign * 3.4, 0.55, fz * (T.d / 6));
+        });
+        [-2.2, 2.2].forEach(function (rz2) {
+          hBox(0.06, 0.1, 2.6, trimMat, faceX - sideSign * 3.4, 0.92, rz2 * (T.d / 6));
+          hBox(0.06, 0.1, 2.6, trimMat, faceX - sideSign * 3.4, 0.45, rz2 * (T.d / 6));
+        });
+        // Bushes + flowers by the porch
+        [-2.1, 2.1].forEach(function (bz) {
+          const bush = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), bushMat);
+          bush.position.set(faceX - sideSign * 1.2, 0.45, bz * (T.d / 6));
+          bush.scale.y = 0.7;
+          bush.castShadow = true;
+          group.add(bush);
+          const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff6b9d }));
+          fl.position.set(faceX - sideSign * 1.5, 0.75, bz * (T.d / 6) + 0.2);
+          group.add(fl);
         });
         group.position.set(sideSign * 14.5, 0, zPos);
         scene.add(group);
@@ -2154,8 +2384,8 @@
         return group;
       }
       for (let hi = 0; hi < 8; hi++) {
-        makeHouse(1, -30 - hi * 32.5);
-        makeHouse(-1, -46.25 - hi * 32.5);
+        makeHouse(1, -30 - hi * 32.5, hi);
+        makeHouse(-1, -46.25 - hi * 32.5, hi + 2);
       }
 
       // Pedestrians walking on the sidewalks
@@ -2187,6 +2417,7 @@
         g.fillText(text, 256, 70);
         return new THREE.CanvasTexture(c);
       }
+      let personalPropertyGroup = null;
       function makePersonalProperty() {
         const group = new THREE.Group();
         const concrete = new THREE.MeshLambertMaterial({ color: 0x7d8593 });
@@ -2228,19 +2459,47 @@
         const r2 = pBox(3.9, 0.14, 7.6, roofMat2, 1.6, 4.35, 0, house); r2.rotation.z = -0.62;
         pBox(0.09, 2.0, 1.1, new THREE.MeshLambertMaterial({ color: 0x1450c8 }), -3.28, 1.0, 0, house);
         const winMat2 = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
+        const trimWhite = new THREE.MeshLambertMaterial({ color: 0xf5f2ea });
         [-1.9, 1.9].forEach(function (wz) {
-          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.0, 1.2), winMat2);
-          win.position.set(-3.28, 2.0, wz);
+          pBox(0.07, 1.12, 1.35, trimWhite, -3.27, 2.0, wz, house);
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.98, 1.2), winMat2);
+          win.position.set(-3.34, 2.0, wz);
           house.add(win);
         });
         const homeSign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: makeTextSignLocal('HOME', '#14532d') }));
         homeSign.position.set(-3.3, 2.7, 0);
         homeSign.rotation.y = -Math.PI / 2;
         house.add(homeSign);
+        // Porch, path, fence and garden (real-home details)
+        pBox(1.5, 0.14, 2.4, concrete, -4.0, 0.07, 0, house);
+        pBox(0.9, 0.22, 1.6, concrete, -4.95, 0.11, 0, house);
+        const porchRoof = pBox(1.9, 0.1, 2.7, roofMat2, -4.05, 2.75, 0, house); porchRoof.rotation.z = 0.15;
+        [-1.15, 1.15].forEach(function (pz) { pBox(0.16, 2.6, 0.16, concreteDark, -4.85, 1.3, pz, house); });
+        pBox(3.6, 0.07, 1.5, concrete, -6.6, 0.035, 0, house);
+        const knob2 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }));
+        knob2.position.set(-3.38, 1.0, 0.35);
+        house.add(knob2);
+        [-3, -2.1, -1.3, 1.3, 2.1, 3].forEach(function (fz) { pBox(0.08, 1.05, 0.18, trimWhite, -7.0, 0.55, fz, house); });
+        [-2.2, 2.2].forEach(function (rz2) {
+          pBox(0.06, 0.1, 2.6, trimWhite, -7.0, 0.92, rz2, house);
+          pBox(0.06, 0.1, 2.6, trimWhite, -7.0, 0.45, rz2, house);
+        });
+        const bushMat2 = new THREE.MeshLambertMaterial({ color: 0x2e7d46 });
+        [-2.3, 2.3].forEach(function (bz) {
+          const bush = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), bushMat2);
+          bush.position.set(-4.4, 0.5, bz);
+          bush.scale.y = 0.7;
+          bush.castShadow = true;
+          house.add(bush);
+          const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff6b9d }));
+          fl.position.set(-4.75, 0.82, bz + 0.2);
+          house.add(fl);
+        });
         group.position.set(15.5, 0, -110);
         scene.add(group);
         scenery.push({ group, type: 'personal' });
         parkingBuildings.push(group);
+        personalPropertyGroup = group;
         return group;
       }
       makePersonalProperty();
@@ -2686,6 +2945,7 @@
         sidewalkParked = null;
         garageParked = null;
         walking = false;
+        insideHouse = false;
         if (humanGroup) humanGroup.visible = false;
         if (parkHud) { parkHud.textContent = '\u{1F17F} Parking spot ahead'; parkHud.style.color = ''; }
         if (trafficHud) trafficHud.textContent = '1890-2030';
@@ -2986,8 +3246,13 @@
           const wp = humanGroup.userData.parts;
           if (wMoving) {
             const wl = Math.hypot(wmx, wmz);
-            humanGroup.position.x = Math.max(-18, Math.min(18, humanGroup.position.x + (wmx / wl) * 4.5 * dt));
-            humanGroup.position.z = Math.max(player.position.z - 26, Math.min(player.position.z + 26, humanGroup.position.z + (wmz / wl) * 4.5 * dt));
+            if (insideHouse) {
+              humanGroup.position.x = Math.max(114.9, Math.min(125.1, humanGroup.position.x + (wmx / wl) * 4.5 * dt));
+              humanGroup.position.z = Math.max(-206.1, Math.min(-194.0, humanGroup.position.z + (wmz / wl) * 4.5 * dt));
+            } else {
+              humanGroup.position.x = Math.max(-18, Math.min(18, humanGroup.position.x + (wmx / wl) * 4.5 * dt));
+              humanGroup.position.z = Math.max(player.position.z - 26, Math.min(player.position.z + 26, humanGroup.position.z + (wmz / wl) * 4.5 * dt));
+            }
             const targetYaw = Math.atan2(wmx, wmz);
             let dyaw = targetYaw - humanGroup.rotation.y;
             while (dyaw > Math.PI) dyaw -= Math.PI * 2;
@@ -3000,7 +3265,7 @@
           wp.legR.rotation.x = -swing;
           wp.armL.rotation.x = -swing * 0.7;
           wp.armR.rotation.x = swing * 0.7;
-          humanGroup.position.y = wMoving ? Math.abs(Math.sin(walkPhase)) * 0.05 : 0;
+          humanGroup.position.y = (insideHouse ? 0.2 : 0) + (wMoving ? Math.abs(Math.sin(walkPhase)) * 0.05 : 0);
         } else {
         // Speed: gas = forward (slow gas), R = reverse/back, S/Down = brake. Capped at 1000 km/h forward.
         const cruise = 18 + distance * 0.0008;
@@ -3097,7 +3362,7 @@
         }
 
         // Drive into the parking building: stopped by its entrance -> pull inside and park
-        if (!garageParked && !sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1) && Math.abs(speed) < 4 && (isBrakeDown() || keys['t'] || keys['T'] || keys['e'] || keys['E'])) {
+        if (!walking && !garageParked && !sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1) && Math.abs(speed) < 4 && (isBrakeDown() || keys['t'] || keys['T'] || keys['e'] || keys['E'])) {
           const gSide = playerLane === 0 ? -1 : 1;
           const gb = parkingBuildings.find(g => Math.sign(g.position.x) === gSide && Math.abs(g.position.z - player.position.z) < 15);
           if (gb) {
@@ -3121,7 +3386,7 @@
         }
 
         // Park on the sidewalk: stopped in the outer lane by an empty bay -> pull onto the pavement
-        if (!garageParked && !sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1) && isBrakeDown() && Math.abs(speed) < 1.5) {
+        if (!walking && !garageParked && !sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1) && isBrakeDown() && Math.abs(speed) < 1.5) {
           const parkSide = playerLane === 0 ? -1 : 1;
           const bay = parkingSpots.find(sp => sp.userData.side === parkSide && Math.abs(sp.position.z - player.position.z) < 4.2 && !sp.children.some(ch => ch.isGroup));
           if (bay) {
@@ -3427,6 +3692,16 @@
           return;
         }
 
+        if (e.key === 'm' || e.key === 'M') {
+          togglePhone();
+          return;
+        }
+
+        if ((e.key === 'e' || e.key === 'E') && walking) {
+          tryEnterHouse();
+          return;
+        }
+
         if (e.key === 't' || e.key === 'T') {
           tryParkInBuilding();
           return;
@@ -3558,6 +3833,7 @@
       if (btnLight) btnLight.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); toggleHeadlights(); });
       if (btnPark) bindHoldButton(btnPark, () => { initAudio(); tryParkInBuilding(); }, () => {});
       if (btnWalk) btnWalk.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); toggleWalk(); });
+      if (btnPhone) btnPhone.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); togglePhone(); });
 
       // Also allow tapping the scene to start
       renderer.domElement.addEventListener('pointerdown', (e) => {
