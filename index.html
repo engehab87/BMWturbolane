@@ -747,6 +747,7 @@
           &nbsp;&middot;&nbsp; <span class="kbd">W</span> / <span class="kbd">&#8593;</span> gas
           &nbsp;&middot;&nbsp; <span class="kbd">S</span> / <span class="kbd">&#8595;</span> brake
           &nbsp;&middot;&nbsp; <span class="kbd">R</span> reverse (back)
+          &nbsp;&middot;&nbsp; stop in the <span style="color:#ffc21c;font-weight:700;">gold parking spot</span> (right side) for +$150
           &nbsp;&middot;&nbsp; <span class="kbd">H</span> horn
           &nbsp;&middot;&nbsp; <span class="kbd">C</span> camera
           &nbsp;&middot;&nbsp; <span class="kbd">P</span> pause
@@ -831,7 +832,7 @@
     </div>
   </div>
 
-  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera</div>
+  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; gold parking spot: stop there = +$150</div>
 
   <script src="three.min.js"></script>
   <script>
@@ -940,7 +941,7 @@
 
       // ---------- World constants ----------
       const LANE_X = [-3.2, 0, 3.2];
-      const ROAD_WIDTH = 11;
+      const ROAD_WIDTH = 13.6; // widened: adds a parking lane on each side
       const ROAD_LENGTH = 220;
       const SEGMENT_COUNT = 28;
 
@@ -1832,6 +1833,62 @@
         }
       }
 
+      // ---------- Parking spots (left & right roadside bays) ----------
+      const PARK_SPACING = 26;
+      const PARK_COUNT = 8;
+      const parkingSpots = [];
+      function makeParkingTexture() {
+        const c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 128, 128);
+        ctx.font = '900 92px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillText('P', 64, 70);
+        return new THREE.CanvasTexture(c);
+      }
+      const parkTex = makeParkingTexture();
+      const parkLineMat = new THREE.MeshBasicMaterial({ color: 0xf2f5f8 });
+      [-1, 1].forEach(function (sideSign) {
+        for (let i = 0; i < PARK_COUNT; i++) {
+          const isBonus = sideSign > 0 && (i % 5 === 2); // gold bonus spots on the right
+          const group = new THREE.Group();
+          group.position.set(sideSign * 5.85, 0, 8 - i * PARK_SPACING + (sideSign > 0 ? 0 : -13));
+          const lineMat = isBonus ? new THREE.MeshBasicMaterial({ color: 0xffc21c }) : parkLineMat;
+          [-0.95, 0.95].forEach(function (ox) {
+            const line = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 6.4), lineMat);
+            line.position.set(ox, 0.03, 0);
+            group.add(line);
+          });
+          const back = new THREE.Mesh(new THREE.BoxGeometry(1.99, 0.02, 0.09), lineMat);
+          back.position.set(0, 0.03, -3.2);
+          group.add(back);
+          const pPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: parkTex, transparent: true, depthWrite: false }));
+          pPlane.rotation.x = -Math.PI / 2;
+          pPlane.position.set(0, 0.04, 2.55);
+          group.add(pPlane);
+          if (isBonus) {
+            [[-0.95, -3.2], [0.95, -3.2], [-0.95, 3.2], [0.95, 3.2]].forEach(function (cp) {
+              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.55, 8), lineMat);
+              post.position.set(cp[0], 0.28, cp[1]);
+              group.add(post);
+            });
+          }
+          if ((i + (sideSign > 0 ? 0 : 1)) % 2 === 0) {
+            const pick = pickTrafficCar();
+            const parked = makeBMWCar({ bodyColor: pick.color, isPlayer: false, style: pick.style });
+            parked.position.set(0, 0, -0.3);
+            parked.rotation.y = Math.PI;
+            group.add(parked);
+          }
+          group.userData = { side: sideSign, bonus: isBonus, counted: false, glowMat: isBonus ? lineMat : null };
+          scene.add(group);
+          parkingSpots.push(group);
+        }
+      });
+
       // ---------- Upgrades / Economy ----------
       const UPGRADE_MAX = 5;
       const UPGRADE_BASE_COST = 100;
@@ -2576,6 +2633,28 @@
         for (const st of neonStreaks) {
           st.position.z += speed * dt;
           if (st.position.z > 16) st.position.z -= 14 * 13;
+        }
+
+        // Move parking spots; gold spot on the right pays out when you stop in it
+        for (const sp of parkingSpots) {
+          sp.position.z += speed * dt;
+          if (sp.position.z > 18) {
+            sp.position.z -= PARK_SPACING * PARK_COUNT;
+            sp.userData.counted = false;
+            if (sp.userData.glowMat) sp.userData.glowMat.color.set(0xffc21c);
+          }
+          if (sp.userData.bonus && !sp.userData.counted) {
+            const inSideLane = sp.userData.side > 0 ? playerLane === 2 : playerLane === 0;
+            const dzPark = Math.abs(sp.position.z - player.position.z);
+            if (inSideLane && dzPark < 2.8 && isBrakeDown() && speed < 1.5) {
+              sp.userData.counted = true;
+              cash += 150;
+              localStorage.setItem('bmwCash', String(Math.floor(cash)));
+              refreshGarageUI();
+              showLevelToast('🅿️ Parked! +$150');
+              if (sp.userData.glowMat) sp.userData.glowMat.color.set(0x2fe07a);
+            }
+          }
         }
 
         // Move scenery
