@@ -938,7 +938,7 @@
       scene.add(sun);
 
       // ---------- World constants ----------
-      const LANE_X = [-3.2, 0, 3.2];
+      const LANE_X = [-6.3, -3.2, 0, 3.2, 6.3]; // outer lanes run along the sidewalk edge
       const ROAD_WIDTH = 13.6; // widened: adds a parking lane on each side
       const ROAD_LENGTH = 220;
       const SEGMENT_COUNT = 28;
@@ -1078,7 +1078,7 @@
         sign.position.set(1.55, 2.15, 3.9);
         parkingSpotGroup.add(sign);
       }
-      parkingSpotGroup.position.set(LANE_X[1], 0, -80);
+      parkingSpotGroup.position.set(LANE_X[2], 0, -80);
       scene.add(parkingSpotGroup);
       function resetParkingSpot(aheadZ) {
         const lane = Math.floor(Math.random() * LANE_X.length);
@@ -1693,7 +1693,7 @@
         if (player) scene.remove(player);
         const def = getSelectedCarDef();
         player = makeBMWCar({ bodyColor: def.bodyColor, isPlayer: true, stripeColors: def.stripeColors });
-        player.position.set(LANE_X[1], 0, 3.5);
+        player.position.set(LANE_X[2], 0, 3.5);
         player.rotation.set(0, Math.PI, 0);
         scene.add(player);
       }
@@ -1791,7 +1791,7 @@
 
         // Second car (ramps in)
         if (Math.random() < Math.min(0.9, 0.15 + difficulty * 0.85)) {
-          const otherLanes = [0,1,2].filter(l => l !== lane);
+          const otherLanes = LANE_X.map((_, li) => li).filter(l => l !== lane);
           const lane2 = otherLanes[Math.floor(Math.random() * otherLanes.length)];
           const tooClose2 = enemies.some(e => e.userData.lane === lane2 && e.position.z > -70);
           if (!tooClose2) {
@@ -1813,7 +1813,7 @@
         // Third car at higher difficulty (leaves one tight gap)
         if (difficulty > 0.15 && Math.random() < Math.min(0.55, (difficulty - 0.1) * 0.7)) {
           const used = new Set(enemies.filter(e => e.position.z < -55).map(e => e.userData.lane));
-          const freeLane = [0,1,2].find(l => !used.has(l));
+          const freeLane = LANE_X.map((_, li) => li).find(l => !used.has(l));
           if (freeLane !== undefined) {
             const pick3 = pickTrafficCar();
             const car3 = makeBMWCar({ bodyColor: pick3.color, isPlayer: false, style: pick3.style });
@@ -2138,8 +2138,8 @@
       let distance = 0;
       let levelDistance = 0;
       let spawnTimer = 0;
-      let playerLane = 1;
-      let playerTargetX = LANE_X[1];
+      let playerLane = 2;
+      let playerTargetX = LANE_X[2];
       let playerTilt = 0;
       let shakeTime = 0;
       let shakeMag = 0;
@@ -2228,7 +2228,7 @@
       function moveLane(dir) {
         if (state !== 'playing') return;
         const next = playerLane + dir;
-        if (next < 0 || next > 2) return;
+        if (next < 0 || next >= LANE_X.length) return;
         playerLane = next;
         playerTargetX = LANE_X[playerLane];
       }
@@ -2239,9 +2239,9 @@
         levelDistance = 0;
         speed = 0;
         spawnTimer = 0.8;
-        playerLane = 1;
-        playerTargetX = LANE_X[1];
-        player.position.set(LANE_X[1], 0, 3.5);
+        playerLane = 2;
+        playerTargetX = LANE_X[2];
+        player.position.set(LANE_X[2], 0, 3.5);
         player.rotation.set(0, Math.PI, 0);
         playerTilt = 0;
         shakeTime = 0;
@@ -2540,7 +2540,7 @@
           if (e.position.z >= player.position.z || e.position.z < -40) continue;
           const lane = e.userData.lane;
           const away = lane === playerLane
-            ? (lane === 0 ? 1 : lane === 2 ? -1 : (Math.random() < 0.5 ? -1 : 1))
+            ? (lane === 0 ? 1 : lane === LANE_X.length - 1 ? -1 : (Math.random() < 0.5 ? -1 : 1))
             : Math.sign(lane - playerLane);
           const options = [lane + away, lane - away]
             .filter(l => l >= 0 && l < LANE_X.length && l !== lane && l !== playerLane);
@@ -2646,7 +2646,7 @@
             if (sp.userData.glowMat) sp.userData.glowMat.color.set(0xffc21c);
           }
           if (sp.userData.bonus && !sp.userData.counted) {
-            const inSideLane = sp.userData.side > 0 ? playerLane === 2 : playerLane === 0;
+            const inSideLane = sp.userData.side > 0 ? playerLane === LANE_X.length - 1 : playerLane === 0;
             const dzPark = Math.abs(sp.position.z - player.position.z);
             if (inSideLane && dzPark < 2.8 && isBrakeDown() && speed < 1.5) {
               sp.userData.counted = true;
@@ -2712,7 +2712,8 @@
         player.rotation.y = Math.PI - playerTilt * 0.35;
 
         // Subtle suspension bob
-        player.position.y = Math.sin(performance.now() * 0.01) * 0.015;
+        const curbLift = Math.min(0.12, Math.max(0, (Math.abs(player.position.x) - 5.8) * 0.24)); // lift up onto the sidewalk edge
+        player.position.y = Math.sin(performance.now() * 0.01) * 0.015 + curbLift;
 
         // Exhaust
         exhaustTimer -= dt;
