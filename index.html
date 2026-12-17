@@ -745,7 +745,7 @@
           &nbsp;&middot;&nbsp; <span class="kbd">W</span> / <span class="kbd">&#8593;</span> gas
           &nbsp;&middot;&nbsp; <span class="kbd">S</span> / <span class="kbd">&#8595;</span> brake
           &nbsp;&middot;&nbsp; <span class="kbd">R</span> reverse (back)
-          &nbsp;&middot;&nbsp; stop in the <span style="color:#ffc21c;font-weight:700;">gold parking spot</span> (right side) for +$150
+          &nbsp;&middot;&nbsp; stop in the outer lane by a bay to <span style="color:#7dffb2;font-weight:700;">park on the sidewalk</span> (+$25, gold spot +$150)
           &nbsp;&middot;&nbsp; <span class="kbd">H</span> horn
           &nbsp;&middot;&nbsp; <span class="kbd">C</span> camera
           &nbsp;&middot;&nbsp; <span class="kbd">P</span> pause
@@ -830,7 +830,7 @@
     </div>
   </div>
 
-  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; gold parking spot: stop there = +$150</div>
+  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
 
   <script src="three.min.js"></script>
   <script>
@@ -2145,6 +2145,7 @@
       let shakeMag = 0;
       let exhaustTimer = 0;
       let parkProgress = 0;
+      let sidewalkParked = null;
       const PARK_BONUS = 150;
       let pendingNextLevel = level;
       let lastClearedLevel = level;
@@ -2283,6 +2284,7 @@
         scoreHud.textContent = '0';
         speedHud.textContent = '0 km/h';
         if (levelProgressHud) levelProgressHud.textContent = 'Goal 0%';
+        sidewalkParked = null;
         if (parkHud) { parkHud.textContent = '\u{1F17F} Parking spot ahead'; parkHud.style.color = ''; }
         if (trafficHud) trafficHud.textContent = '1890-2030';
       }
@@ -2643,6 +2645,7 @@
           if (sp.position.z > 18) {
             sp.position.z -= PARK_SPACING * PARK_COUNT;
             sp.userData.counted = false;
+            sp.userData.parkPaid = false;
             if (sp.userData.glowMat) sp.userData.glowMat.color.set(0xffc21c);
           }
           if (sp.userData.bonus && !sp.userData.counted) {
@@ -2656,6 +2659,30 @@
               showLevelToast('🅿️ Parked! +$150');
               if (sp.userData.glowMat) sp.userData.glowMat.color.set(0x2fe07a);
             }
+          }
+        }
+
+        // Park on the sidewalk: stopped in the outer lane by an empty bay -> pull onto the pavement
+        if (!sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1) && isBrakeDown() && Math.abs(speed) < 1.5) {
+          const parkSide = playerLane === 0 ? -1 : 1;
+          const bay = parkingSpots.find(sp => sp.userData.side === parkSide && Math.abs(sp.position.z - player.position.z) < 4.2 && !sp.children.some(ch => ch.isGroup));
+          if (bay) {
+            sidewalkParked = bay;
+            playerTargetX = bay.position.x;
+          }
+        }
+        if (sidewalkParked) {
+          playerTargetX = sidewalkParked.position.x;
+          if (!sidewalkParked.userData.parkPaid && Math.abs(player.position.x - sidewalkParked.position.x) < 0.25) {
+            sidewalkParked.userData.parkPaid = true;
+            cash += 25;
+            localStorage.setItem('bmwCash', String(Math.floor(cash)));
+            refreshGarageUI();
+            showLevelToast('🅿 Parked on the sidewalk! +$25');
+          }
+          if (isGasDown() || isReverseDown()) {
+            sidewalkParked = null;
+            playerTargetX = LANE_X[playerLane];
           }
         }
 
@@ -2712,7 +2739,7 @@
         player.rotation.y = Math.PI - playerTilt * 0.35;
 
         // Subtle suspension bob
-        const curbLift = Math.min(0.12, Math.max(0, (Math.abs(player.position.x) - 5.8) * 0.24)); // lift up onto the sidewalk edge
+        const curbLift = Math.min(0.18, Math.max(0, (Math.abs(player.position.x) - 5.8) * 0.30)); // lift up onto the sidewalk (slab top = 0.18)
         player.position.y = Math.sin(performance.now() * 0.01) * 0.015 + curbLift;
 
         // Exhaust
