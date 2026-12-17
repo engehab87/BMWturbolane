@@ -648,6 +648,7 @@
       <span class="value" id="speedHud" style="font-size:20px;">0 km/h</span>
       <span class="label" style="margin-top:4px;">Level <span id="levelHud" style="color:#fff;font-size:13px;font-weight:800;">1</span> / 9000</span>
       <span class="label" id="levelProgressHud" style="margin-top:2px; font-size:10px; color:#9eeaff; letter-spacing:0.5px;">Goal 0%</span>
+      <span class="label" id="parkHud" style="margin-top:2px; font-size:10px; color:#9aa6c3; letter-spacing:0.5px;">&#127135; Parking spot ahead</span>
     </div>
     <div class="box" style="text-align:right;">
       <span class="label">Traffic</span>
@@ -669,7 +670,7 @@
         <img class="game-logo" src="game-logo.svg" alt="BMW Turbo Lane logo" style="width:min(360px,92%);height:auto;display:block;margin:0 auto 12px;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.55));">
         <h1>BMW <span>TURBO LANE</span></h1>
         <p class="landing-sub">Pick your BMW, choose any level, and beat it alone. Each level is its own run with its own goal — clear it to unlock the next one.</p>
-        <div class="landing-badge">3D Town Drive &nbsp;&middot;&nbsp; 0-1000 km/h &nbsp;&middot;&nbsp; Slow Gas &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030)</div>
+        <div class="landing-badge">3D Town Drive &nbsp;&middot;&nbsp; 0-1000 km/h &nbsp;&middot;&nbsp; Slow Gas &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030) &nbsp;&middot;&nbsp; Parking Bonus</div>
         <div style="margin-top:14px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.2); font-size:12px; color:#d6deef;">
           Current level: <strong id="startLevel" style="color:#4dd4ff;">1</strong> / 9000 <span style="color:#8fa0bf;">(each level is a standalone run)</span>
         </div>
@@ -850,6 +851,7 @@
       const finalLevelEl = document.getElementById('finalLevel');
       const levelToast = document.getElementById('levelToast');
       const levelProgressHud = document.getElementById('levelProgressHud');
+      const parkHud = document.getElementById('parkHud');
       const camBtn = document.getElementById('camBtn');
       const camModeName = document.getElementById('camModeName');
       const startOverlay = document.getElementById('startOverlay');
@@ -1029,6 +1031,61 @@
           neonStreaks.push(st);
         }
       });
+
+      // Parking spot: glowing bay on the road - stop fully inside it for a cash bonus
+      const parkingSpotGroup = new THREE.Group();
+      {
+        const parkBase = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 7.2), new THREE.MeshBasicMaterial({ color: 0x2bff88, transparent: true, opacity: 0.16, depthWrite: false }));
+        parkBase.rotation.x = -Math.PI / 2;
+        parkBase.position.y = 0.045;
+        parkingSpotGroup.add(parkBase);
+        const parkEdgeMat = new THREE.MeshBasicMaterial({ color: 0xd8ffe9 });
+        [[0, -3.55, 2.6, 0.14], [0, 3.55, 2.6, 0.14]].forEach(function (e) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(e[2], 0.03, e[3]), parkEdgeMat);
+          m.position.set(e[0], 0.05, e[1]);
+          parkingSpotGroup.add(m);
+        });
+        [-1.25, 1.25].forEach(function (ex) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 7.2), parkEdgeMat);
+          m.position.set(ex, 0.05, 0);
+          parkingSpotGroup.add(m);
+        });
+        const postMat = new THREE.MeshBasicMaterial({ color: 0x2bff88 });
+        [[-1.25, -3.55], [1.25, -3.55], [-1.25, 3.55], [1.25, 3.55]].forEach(function (c) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.55, 10), postMat);
+          post.position.set(c[0], 0.28, c[1]);
+          parkingSpotGroup.add(post);
+        });
+        // Blue P sign on a pole at the near corner
+        const pCanvas = document.createElement('canvas');
+        pCanvas.width = pCanvas.height = 128;
+        const pctx = pCanvas.getContext('2d');
+        pctx.fillStyle = '#1450c8';
+        pctx.fillRect(0, 0, 128, 128);
+        pctx.strokeStyle = '#ffffff';
+        pctx.lineWidth = 6;
+        pctx.strokeRect(6, 6, 116, 116);
+        pctx.fillStyle = '#ffffff';
+        pctx.font = 'bold 88px Arial, sans-serif';
+        pctx.textAlign = 'center';
+        pctx.textBaseline = 'middle';
+        pctx.fillText('P', 64, 70);
+        const pTex = new THREE.CanvasTexture(pCanvas);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.1, 10), new THREE.MeshStandardMaterial({ color: 0xc8ced8, metalness: 0.6, roughness: 0.35 }));
+        pole.position.set(1.55, 1.05, 3.9);
+        pole.castShadow = true;
+        parkingSpotGroup.add(pole);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), new THREE.MeshBasicMaterial({ map: pTex, transparent: true, side: THREE.DoubleSide }));
+        sign.position.set(1.55, 2.15, 3.9);
+        parkingSpotGroup.add(sign);
+      }
+      parkingSpotGroup.position.set(LANE_X[1], 0, -80);
+      scene.add(parkingSpotGroup);
+      function resetParkingSpot(aheadZ) {
+        const lane = Math.floor(Math.random() * LANE_X.length);
+        parkingSpotGroup.position.set(LANE_X[lane], 0, aheadZ === undefined ? -70 - Math.random() * 40 : aheadZ);
+        parkProgress = 0;
+      }
 
       // Lane dashed lines
       const laneLines = [];
@@ -2032,6 +2089,8 @@
       let shakeTime = 0;
       let shakeMag = 0;
       let exhaustTimer = 0;
+      let parkProgress = 0;
+      const PARK_BONUS = 150;
       let pendingNextLevel = level;
       let lastClearedLevel = level;
       // Load saved progress (coins, upgrades, cars, levels)
@@ -2130,6 +2189,7 @@
         shakeTime = 0;
         shakeMag = 0;
         exhaustTimer = 0;
+        resetParkingSpot(-80 - Math.random() * 25);
         updateLevelHud();
         updateLevelSelectUI();
 
@@ -2165,6 +2225,7 @@
         scoreHud.textContent = '0';
         speedHud.textContent = '0 km/h';
         if (levelProgressHud) levelProgressHud.textContent = 'Goal 0%';
+        if (parkHud) { parkHud.textContent = '\u{1F17F} Parking spot ahead'; parkHud.style.color = ''; }
         if (trafficHud) trafficHud.textContent = '1890-2030';
       }
 
@@ -2524,6 +2585,39 @@
           if (s.group.position.z > 30) {
             s.group.position.z -= 260; // recycle back down the road
             if (s.type === 'cloud') s.group.position.x = -60 + Math.random() * 120;
+          }
+        }
+
+        // Parking spot: scrolls with the road; stop fully inside it to earn the bonus
+        parkingSpotGroup.position.z += speed * dt;
+        if (parkingSpotGroup.position.z > player.position.z + 12) {
+          resetParkingSpot(-95 - Math.random() * 30);
+        }
+        const parkInX = Math.abs(player.position.x - parkingSpotGroup.position.x) < 1.15;
+        const parkInZ = Math.abs(player.position.z - parkingSpotGroup.position.z) < 3.4;
+        const parkStopped = Math.abs(speed) < 1.2;
+        if (parkInX && parkInZ && parkStopped) {
+          parkProgress += dt / 1.2;
+          if (parkProgress >= 1) {
+            cash += PARK_BONUS;
+            localStorage.setItem('bmwCash', String(Math.floor(cash)));
+            refreshGarageUI();
+            showLevelToast('\u{1F17F} Parked! +$' + PARK_BONUS);
+            resetParkingSpot(-100 - Math.random() * 35);
+          }
+        } else {
+          parkProgress = Math.max(0, parkProgress - dt * 1.5);
+        }
+        if (parkHud) {
+          if (parkInX && parkInZ && parkStopped) {
+            parkHud.textContent = '\u{1F17F} Parking... ' + Math.min(100, Math.floor(parkProgress * 100)) + '%';
+            parkHud.style.color = '#7dffb2';
+          } else if (parkInX && parkInZ) {
+            parkHud.textContent = '\u{1F17F} Stop here to park!';
+            parkHud.style.color = '#ffb35c';
+          } else {
+            parkHud.textContent = '\u{1F17F} Parking spot ahead';
+            parkHud.style.color = '';
           }
         }
 
