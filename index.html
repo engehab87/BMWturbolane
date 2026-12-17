@@ -2591,7 +2591,7 @@
       }
       // T key / PARK button: drive the BMW into a nearby parking building and park it
       function tryParkInBuilding() {
-        if (state !== 'playing') return;
+        if (state !== 'playing' || walking) return;
         if (garageParked) {
           showLevelToast('\u{1F3E2} Already parked - press GAS to leave');
           return;
@@ -3003,7 +3003,6 @@
           humanGroup.position.y = wMoving ? Math.abs(Math.sin(walkPhase)) * 0.05 : 0;
         } else {
         // Speed: gas = forward (slow gas), R = reverse/back, S/Down = brake. Capped at 1000 km/h forward.
-        const tuning = getTuning();
         const cruise = 18 + distance * 0.0008;
         const maxSpeedUnits = tuning.maxSpeed; // 1000 km/h cap
         const maxReverseUnits = tuning.maxSpeed * 0.18; // reverse cap (~180 km/h backwards)
@@ -3195,7 +3194,10 @@
           parkProgress = Math.max(0, parkProgress - dt * 1.5);
         }
         if (parkHud) {
-          if (parkInX && parkInZ && parkStopped) {
+          if (garageParked) {
+            parkHud.textContent = '\u{1F3E2} Parked in garage - GAS to leave';
+            parkHud.style.color = '#7dffb2';
+          } else if (parkInX && parkInZ && parkStopped) {
             parkHud.textContent = '\u{1F17F} Parking... ' + Math.min(100, Math.floor(parkProgress * 100)) + '%';
             parkHud.style.color = '#7dffb2';
           } else if (parkInX && parkInZ) {
