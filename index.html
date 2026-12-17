@@ -1868,7 +1868,7 @@
       function toggleWalk() {
         if (state !== 'playing') return;
         if (!walking) {
-          if (Math.abs(speed) >= 2) { showLevelToast('Stop the car first, then press Y'); return; }
+          if (Math.abs(speed) >= 2) { walkPendingExit = true; showLevelToast('Stopping... then getting out'); return; }
           walking = true;
           if (!humanGroup) { humanGroup = makeHuman(0x2a9d8f); scene.add(humanGroup); }
           humanGroup.position.set(player.position.x - 1.5, 0, player.position.z + 0.4);
@@ -2764,6 +2764,7 @@
       let parkProgress = 0;
       let sidewalkParked = null;
       let walking = false;
+      let walkPendingExit = false;
       let humanGroup = null;
       let walkPhase = 0;
       let garageParked = null;
@@ -2945,6 +2946,7 @@
         sidewalkParked = null;
         garageParked = null;
         walking = false;
+        walkPendingExit = false;
         insideHouse = false;
         if (humanGroup) humanGroup.visible = false;
         if (parkHud) { parkHud.textContent = '\u{1F17F} Parking spot ahead'; parkHud.style.color = ''; }
@@ -3243,15 +3245,16 @@
           if (keys['a'] || keys['A'] || keys['ArrowLeft']) wmx -= 1;
           if (keys['d'] || keys['D'] || keys['ArrowRight']) wmx += 1;
           const wMoving = (wmx !== 0 || wmz !== 0);
+          const walkSpeed = (keys['Shift'] || keys['shift']) ? 8 : 5; // Shift = run
           const wp = humanGroup.userData.parts;
           if (wMoving) {
             const wl = Math.hypot(wmx, wmz);
             if (insideHouse) {
-              humanGroup.position.x = Math.max(114.9, Math.min(125.1, humanGroup.position.x + (wmx / wl) * 4.5 * dt));
-              humanGroup.position.z = Math.max(-206.1, Math.min(-194.0, humanGroup.position.z + (wmz / wl) * 4.5 * dt));
+              humanGroup.position.x = Math.max(114.9, Math.min(125.1, humanGroup.position.x + (wmx / wl) * walkSpeed * dt));
+              humanGroup.position.z = Math.max(-206.1, Math.min(-194.0, humanGroup.position.z + (wmz / wl) * walkSpeed * dt));
             } else {
-              humanGroup.position.x = Math.max(-18, Math.min(18, humanGroup.position.x + (wmx / wl) * 4.5 * dt));
-              humanGroup.position.z = Math.max(player.position.z - 26, Math.min(player.position.z + 26, humanGroup.position.z + (wmz / wl) * 4.5 * dt));
+              humanGroup.position.x = Math.max(-18, Math.min(18, humanGroup.position.x + (wmx / wl) * walkSpeed * dt));
+              humanGroup.position.z = Math.max(player.position.z - 26, Math.min(player.position.z + 26, humanGroup.position.z + (wmz / wl) * walkSpeed * dt));
             }
             const targetYaw = Math.atan2(wmx, wmz);
             let dyaw = targetYaw - humanGroup.rotation.y;
@@ -3271,7 +3274,12 @@
         const cruise = 18 + distance * 0.0008;
         const maxSpeedUnits = tuning.maxSpeed; // 1000 km/h cap
         const maxReverseUnits = tuning.maxSpeed * 0.18; // reverse cap (~180 km/h backwards)
-        if (garageParked && !isGasDown() && !isReverseDown()) {
+        if (walkPendingExit) {
+          // Auto-brake to a stop, then let the human out
+          const decStop = tuning.brakePower * tuning.brakeResponse * 0.7 * dt;
+          speed = Math.max(0, speed - decStop);
+          if (speed < 2) { walkPendingExit = false; toggleWalk(); }
+        } else if (garageParked && !isGasDown() && !isReverseDown()) {
           // Auto-brake while pulling into the parking building
           const decIn = tuning.brakePower * tuning.brakeResponse * 0.8 * dt;
           speed = Math.max(0, speed - decIn);
