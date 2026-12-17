@@ -625,6 +625,14 @@
     .touch-btn.gas.active { background: rgba(77, 212, 255, 0.32); }
     .touch-btn.brake.active { background: rgba(255, 107, 107, 0.28); }
     .touch-btn.horn.active { background: rgba(255, 219, 107, 0.3); }
+    /* Simple phone arrows: big steering + gas/brake arrows, small function pills on top */
+    .touch-controls { flex-direction: column; align-items: stretch; gap: 8px; }
+    .touch-fns { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; pointer-events: none; }
+    .touch-fns .touch-btn { width: auto; min-width: 52px; height: 34px; padding: 0 10px; border-radius: 99px; font-size: 10px; }
+    .touch-main { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; }
+    .touch-btn.arrow-btn { width: min(96px, 24vw); height: min(96px, 24vw); max-height: 18vh; border-radius: 26px; font-size: clamp(30px, 11vw, 48px); line-height: 1; background: rgba(16, 24, 42, 0.62); border: 2px solid rgba(255,255,255,0.35); }
+    #btnGas.arrow-btn { background: rgba(77, 212, 255, 0.30); border-color: rgba(125, 215, 255, 0.7); }
+    #btnBrake.arrow-btn { background: rgba(255, 107, 107, 0.26); border-color: rgba(255, 140, 140, 0.65); }
     @media (pointer: coarse) {
       .touch-controls { display: flex; }
     }
@@ -835,19 +843,23 @@
   </div>
 
   <div class="touch-controls" id="touchControls">
-    <div class="touch-group">
-      <button class="touch-btn" id="btnLeft" aria-label="Steer left">&#9664;</button>
-      <button class="touch-btn" id="btnRight" aria-label="Steer right">&#9654;</button>
-    </div>
-    <div class="touch-group">
+    <div class="touch-fns">
       <button class="touch-btn horn" id="btnHorn" aria-label="Horn">HORN</button>
       <button class="touch-btn horn" id="btnLight" aria-label="Toggle headlights">LIGHT</button>
       <button class="touch-btn brake" id="btnPark" aria-label="Enter parking building">PARK</button>
       <button class="touch-btn horn" id="btnWalk" aria-label="Get out of the car">WALK</button>
       <button class="touch-btn horn" id="btnPhone" aria-label="Phone">PHONE</button>
       <button class="touch-btn brake" id="btnReverse" aria-label="Reverse">REV</button>
-      <button class="touch-btn brake" id="btnBrake" aria-label="Brake">BRK</button>
-      <button class="touch-btn gas" id="btnGas" aria-label="Gas">GAS</button>
+    </div>
+    <div class="touch-main">
+      <div class="touch-group">
+        <button class="touch-btn arrow-btn" id="btnLeft" aria-label="Steer left">&#9664;</button>
+        <button class="touch-btn arrow-btn" id="btnRight" aria-label="Steer right">&#9654;</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-btn brake arrow-btn" id="btnBrake" aria-label="Brake">&#9660;</button>
+        <button class="touch-btn gas arrow-btn" id="btnGas" aria-label="Gas">&#9650;</button>
+      </div>
     </div>
   </div>
 
