@@ -831,13 +831,14 @@
       <button class="touch-btn horn" id="btnHorn" aria-label="Horn">HORN</button>
       <button class="touch-btn horn" id="btnLight" aria-label="Toggle headlights">LIGHT</button>
       <button class="touch-btn brake" id="btnPark" aria-label="Enter parking building">PARK</button>
+      <button class="touch-btn horn" id="btnWalk" aria-label="Get out of the car">WALK</button>
       <button class="touch-btn brake" id="btnReverse" aria-label="Reverse">REV</button>
       <button class="touch-btn brake" id="btnBrake" aria-label="Brake">BRK</button>
       <button class="touch-btn gas" id="btnGas" aria-label="Gas">GAS</button>
     </div>
   </div>
 
-  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; Z/X = left/right signal &nbsp;|&nbsp; T = park in building &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
+  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; Z/X = left/right signal &nbsp;|&nbsp; T = park in building &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; Y = get out / walk &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
 
   <script src="three.min.js"></script>
   <script>
@@ -905,6 +906,7 @@
       const btnHorn = document.getElementById('btnHorn');
       const btnLight = document.getElementById('btnLight');
       const btnPark = document.getElementById('btnPark');
+      const btnWalk = document.getElementById('btnWalk');
       const cashHud = document.getElementById('cashHud');
       const lvlEngineEl = document.getElementById('lvlEngine');
       const lvlBrakesEl = document.getElementById('lvlBrakes');
@@ -1749,6 +1751,69 @@
       }
       buildPlayerCar();
 
+      // Low-poly human character (player on foot + pedestrians)
+      function makeHuman(shirtColor) {
+        const g = new THREE.Group();
+        const skin = new THREE.MeshStandardMaterial({ color: 0xe8b48c, roughness: 0.7 });
+        const shirt = new THREE.MeshStandardMaterial({ color: shirtColor || 0x2a9d8f, roughness: 0.8 });
+        const pants = new THREE.MeshStandardMaterial({ color: 0x2b3444, roughness: 0.85 });
+        const shoeM = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 });
+        function limb(mat, w, len, d, x, y, z) {
+          const pivot = new THREE.Group();
+          pivot.position.set(x, y, z);
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, d), mat);
+          m.position.y = -len / 2;
+          m.castShadow = true;
+          pivot.add(m);
+          g.add(pivot);
+          return pivot;
+        }
+        const legL = limb(pants, 0.16, 0.55, 0.18, -0.11, 0.58, 0);
+        const legR = limb(pants, 0.16, 0.55, 0.18, 0.11, 0.58, 0);
+        [legL, legR].forEach(function (leg) {
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.09, 0.3), shoeM);
+          shoe.position.set(0, -0.53, 0.05);
+          shoe.castShadow = true;
+          leg.add(shoe);
+        });
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.58, 0.25), shirt);
+        torso.position.y = 0.87;
+        torso.castShadow = true;
+        g.add(torso);
+        const armL = limb(shirt, 0.13, 0.52, 0.15, -0.31, 1.12, 0);
+        const armR = limb(shirt, 0.13, 0.52, 0.15, 0.31, 1.12, 0);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), skin);
+        head.position.y = 1.34;
+        head.castShadow = true;
+        g.add(head);
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.9 }));
+        hair.position.y = 1.37;
+        g.add(hair);
+        g.userData.parts = { legL: legL, legR: legR, armL: armL, armR: armR };
+        return g;
+      }
+
+      // Y: human gets out of the car / gets back in
+      function toggleWalk() {
+        if (state !== 'playing') return;
+        if (!walking) {
+          if (Math.abs(speed) >= 2) { showLevelToast('Stop the car first, then press Y'); return; }
+          walking = true;
+          if (!humanGroup) { humanGroup = makeHuman(0x2a9d8f); scene.add(humanGroup); }
+          humanGroup.position.set(player.position.x - 1.5, 0, player.position.z + 0.4);
+          humanGroup.rotation.y = Math.PI;
+          humanGroup.visible = true;
+          showLevelToast('🚶 Out of the car - WASD walk, Y get in');
+        } else {
+          const dxh = humanGroup.position.x - player.position.x;
+          const dzh = humanGroup.position.z - player.position.z;
+          if (Math.hypot(dxh, dzh) > 4) { showLevelToast('Go back to your car first'); return; }
+          walking = false;
+          humanGroup.visible = false;
+          showLevelToast('Back in the car');
+        }
+      }
+
       // Exhaust particles (simple)
       const exhaustPieces = [];
       function spawnExhaustBurst(boost = false) {
@@ -2057,6 +2122,129 @@
       makeTrafficLight(1, -140, 5.5);
       makeTrafficLight(-1, -140, 5.5);
 
+      // ---------- Normal town houses ----------
+      function makeHouse(sideSign, zPos) {
+        const group = new THREE.Group();
+        const wallColors = [0xe8dcc3, 0xd9c6a5, 0xc9d4e3, 0xe3c9c9, 0xcfe0cf];
+        const wallMat = new THREE.MeshLambertMaterial({ color: wallColors[Math.floor(Math.random() * wallColors.length)] });
+        const roofMat = new THREE.MeshLambertMaterial({ color: 0x8a4b3a });
+        function hBox(w, h, d, mat, x, y, z, rz) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          m.position.set(x, y, z);
+          if (rz) m.rotation.z = rz;
+          m.castShadow = true;
+          m.receiveShadow = true;
+          group.add(m);
+          return m;
+        }
+        hBox(5, 3, 6, wallMat, 0, 1.5, 0);
+        hBox(3.2, 0.14, 6.6, roofMat, -1.35, 3.85, 0, 0.62);
+        hBox(3.2, 0.14, 6.6, roofMat, 1.35, 3.85, 0, -0.62);
+        hBox(0.5, 0.9, 0.5, new THREE.MeshLambertMaterial({ color: 0x9a8f85 }), 1.4, 4.4, -1.6);
+        hBox(0.09, 1.9, 1.0, new THREE.MeshLambertMaterial({ color: 0x5b3a24 }), -sideSign * 2.53, 0.95, 0);
+        const winMat = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
+        [-1.7, 1.7].forEach(function (wz) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 1.1), winMat);
+          win.position.set(-sideSign * 2.53, 1.9, wz);
+          group.add(win);
+        });
+        group.position.set(sideSign * 14.5, 0, zPos);
+        scene.add(group);
+        scenery.push({ group, type: 'house' });
+        return group;
+      }
+      for (let hi = 0; hi < 8; hi++) {
+        makeHouse(1, -30 - hi * 32.5);
+        makeHouse(-1, -46.25 - hi * 32.5);
+      }
+
+      // Pedestrians walking on the sidewalks
+      const pedShirts = [0xe4572e, 0xf2a007, 0x7c5cbf, 0x2a9d8f, 0xd64550, 0x4cc9f0];
+      for (let pi = 0; pi < 8; pi++) {
+        const pSide = pi % 2 === 0 ? 1 : -1;
+        const person = makeHuman(pedShirts[pi % pedShirts.length]);
+        person.position.set(pSide * 8.55, 0.18, -24 - pi * 30);
+        person.rotation.y = pSide > 0 ? Math.PI : 0;
+        person.userData.pedPhase = pi * 1.7;
+        scene.add(person);
+        scenery.push({ group: person, type: 'person' });
+      }
+
+      // ---------- Your personal house + garage (right side) ----------
+      function makeTextSignLocal(text, bg) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 512, 128);
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 6;
+        g.strokeRect(8, 8, 496, 112);
+        g.fillStyle = '#ffffff';
+        g.font = '900 58px Arial, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(text, 256, 70);
+        return new THREE.CanvasTexture(c);
+      }
+      function makePersonalProperty() {
+        const group = new THREE.Group();
+        const concrete = new THREE.MeshLambertMaterial({ color: 0x7d8593 });
+        const concreteDark = new THREE.MeshLambertMaterial({ color: 0x4a505c });
+        function pBox(w, h, d, mat, x, y, z, parent) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          m.position.set(x, y, z);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          (parent || group).add(m);
+          return m;
+        }
+        // Garage (opening faces the road, -X)
+        const gar = new THREE.Group();
+        gar.position.set(0, 0, -6);
+        group.add(gar);
+        pBox(6, 0.25, 7, concrete, 0, 0.12, 0, gar);
+        pBox(0.3, 3.4, 7, concrete, 2.85, 1.7, 0, gar);
+        pBox(6, 3.4, 0.3, concrete, 0, 1.7, -3.35, gar);
+        pBox(6, 3.4, 0.3, concrete, 0, 1.7, 3.35, gar);
+        pBox(6.4, 0.25, 7.4, concreteDark, 0, 3.5, 0, gar);
+        pBox(0.08, 1.3, 4.8, concreteDark, -2.95, 2.75, 0, gar); // half-open roller door
+        const garSign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.95), new THREE.MeshBasicMaterial({ map: makeTextSignLocal('MY GARAGE', '#0b3fa0') }));
+        garSign.position.set(-3.06, 3.15, 0);
+        garSign.rotation.y = -Math.PI / 2;
+        gar.add(garSign);
+        const spare = makeBMWCar({ bodyColor: 0xc62828, isPlayer: false });
+        spare.position.set(1.2, 0.25, 0);
+        spare.rotation.y = -Math.PI / 2;
+        gar.add(spare);
+        // House (behind/above the garage along the street)
+        const house = new THREE.Group();
+        house.position.set(1.5, 0, 8);
+        group.add(house);
+        const wallMat2 = new THREE.MeshLambertMaterial({ color: 0xead9bd });
+        const roofMat2 = new THREE.MeshLambertMaterial({ color: 0x7a3b2e });
+        pBox(6.5, 3.4, 7, wallMat2, 0, 1.7, 0, house);
+        const r1 = pBox(3.9, 0.14, 7.6, roofMat2, -1.6, 4.35, 0, house); r1.rotation.z = 0.62;
+        const r2 = pBox(3.9, 0.14, 7.6, roofMat2, 1.6, 4.35, 0, house); r2.rotation.z = -0.62;
+        pBox(0.09, 2.0, 1.1, new THREE.MeshLambertMaterial({ color: 0x1450c8 }), -3.28, 1.0, 0, house);
+        const winMat2 = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
+        [-1.9, 1.9].forEach(function (wz) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.0, 1.2), winMat2);
+          win.position.set(-3.28, 2.0, wz);
+          house.add(win);
+        });
+        const homeSign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: makeTextSignLocal('HOME', '#14532d') }));
+        homeSign.position.set(-3.3, 2.7, 0);
+        homeSign.rotation.y = -Math.PI / 2;
+        house.add(homeSign);
+        group.position.set(15.5, 0, -110);
+        scene.add(group);
+        scenery.push({ group, type: 'personal' });
+        parkingBuildings.push(group);
+        return group;
+      }
+      makePersonalProperty();
+
       // ---------- Upgrades / Economy ----------
       const UPGRADE_MAX = 5;
       const UPGRADE_BASE_COST = 100;
@@ -2316,6 +2504,9 @@
       let exhaustTimer = 0;
       let parkProgress = 0;
       let sidewalkParked = null;
+      let walking = false;
+      let humanGroup = null;
+      let walkPhase = 0;
       let garageParked = null;
       let indicatorDir = 0;
       let indicatorUntil = 0;
@@ -2410,7 +2601,7 @@
           showLevelToast('Drive in the outer lane beside a P building, then press T');
           return;
         }
-        const gb = parkingBuildings.find(g => Math.sign(g.position.x) === side && Math.abs(g.position.z - player.position.z) < 14);
+        const gb = parkingBuildings.find(g => Math.sign(g.position.x) === side && Math.abs(g.position.z - player.position.z) < 9);
         if (!gb) {
           showLevelToast('No parking building nearby - look for the P sign');
           return;
@@ -2431,6 +2622,7 @@
 
       function moveLane(dir) {
         if (state !== 'playing') return;
+        if (walking) return;
         const next = playerLane + dir;
         if (next < 0 || next >= LANE_X.length) return;
         playerLane = next;
@@ -2481,7 +2673,7 @@
             if (buildingCount % 2 === 0) zCursor -= 12;
           } else if (s.type === 'tree') {
             s.group.position.z = zCursor + 2;
-          } else if (s.type === 'parkbuilding' || s.type === 'trafficlight') {
+          } else if (s.type === 'parkbuilding' || s.type === 'trafficlight' || s.type === 'house' || s.type === 'personal' || s.type === 'person') {
             // keep its recycled spacing
           } else {
             s.group.position.z = zCursor - 2;
@@ -2493,6 +2685,8 @@
         if (levelProgressHud) levelProgressHud.textContent = 'Goal 0%';
         sidewalkParked = null;
         garageParked = null;
+        walking = false;
+        if (humanGroup) humanGroup.visible = false;
         if (parkHud) { parkHud.textContent = '\u{1F17F} Parking spot ahead'; parkHud.style.color = ''; }
         if (trafficHud) trafficHud.textContent = '1890-2030';
       }
@@ -2780,12 +2974,44 @@
           return;
         }
 
+        const tuning = getTuning();
+        if (walking && humanGroup) {
+          speed = 0;
+          let wmx = 0, wmz = 0;
+          if (keys['w'] || keys['W'] || keys['ArrowUp']) wmz -= 1;
+          if (keys['s'] || keys['S'] || keys['ArrowDown']) wmz += 1;
+          if (keys['a'] || keys['A'] || keys['ArrowLeft']) wmx -= 1;
+          if (keys['d'] || keys['D'] || keys['ArrowRight']) wmx += 1;
+          const wMoving = (wmx !== 0 || wmz !== 0);
+          const wp = humanGroup.userData.parts;
+          if (wMoving) {
+            const wl = Math.hypot(wmx, wmz);
+            humanGroup.position.x = Math.max(-18, Math.min(18, humanGroup.position.x + (wmx / wl) * 4.5 * dt));
+            humanGroup.position.z = Math.max(player.position.z - 26, Math.min(player.position.z + 26, humanGroup.position.z + (wmz / wl) * 4.5 * dt));
+            const targetYaw = Math.atan2(wmx, wmz);
+            let dyaw = targetYaw - humanGroup.rotation.y;
+            while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+            while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+            humanGroup.rotation.y += dyaw * Math.min(1, dt * 10);
+            walkPhase += dt * 9;
+          }
+          const swing = wMoving ? Math.sin(walkPhase) * 0.6 : 0;
+          wp.legL.rotation.x = swing;
+          wp.legR.rotation.x = -swing;
+          wp.armL.rotation.x = -swing * 0.7;
+          wp.armR.rotation.x = swing * 0.7;
+          humanGroup.position.y = wMoving ? Math.abs(Math.sin(walkPhase)) * 0.05 : 0;
+        } else {
         // Speed: gas = forward (slow gas), R = reverse/back, S/Down = brake. Capped at 1000 km/h forward.
         const tuning = getTuning();
         const cruise = 18 + distance * 0.0008;
         const maxSpeedUnits = tuning.maxSpeed; // 1000 km/h cap
         const maxReverseUnits = tuning.maxSpeed * 0.18; // reverse cap (~180 km/h backwards)
-        if (isBrakeDown()) {
+        if (garageParked && !isGasDown() && !isReverseDown()) {
+          // Auto-brake while pulling into the parking building
+          const decIn = tuning.brakePower * tuning.brakeResponse * 0.8 * dt;
+          speed = Math.max(0, speed - decIn);
+        } else if (isBrakeDown()) {
           // Strong brakes override gas/reverse: hard stop from any speed
           const dec = tuning.brakePower * tuning.brakeResponse * 0.5 * dt;
           speed = speed > 0 ? Math.max(0, speed - dec) : Math.min(0, speed + dec);
@@ -2807,6 +3033,7 @@
           }
         }
         speed = Math.max(-maxReverseUnits, Math.min(speed, maxSpeedUnits));
+        }
         const step = speed * dt * 10;
         if (step > 0) { // only forward driving counts toward score/level progress
           distance += step;
@@ -2871,7 +3098,7 @@
         }
 
         // Drive into the parking building: stopped by its entrance -> pull inside and park
-        if (!garageParked && !sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1) && Math.abs(speed) < 4 && (isBrakeDown() || isEnterDown())) {
+        if (!garageParked && !sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1) && Math.abs(speed) < 4 && (isBrakeDown() || keys['t'] || keys['T'] || keys['e'] || keys['E'])) {
           const gSide = playerLane === 0 ? -1 : 1;
           const gb = parkingBuildings.find(g => Math.sign(g.position.x) === gSide && Math.abs(g.position.z - player.position.z) < 15);
           if (gb) {
@@ -2936,6 +3163,15 @@
             if (s.type === 'cloud') s.group.position.x = -60 + Math.random() * 120;
             if (s.type === 'parkbuilding') s.group.userData.enterPaid = false;
           }
+          if (s.type === 'person') {
+            const pp = s.group.userData.parts;
+            const sw = Math.sin(performance.now() * 0.009 + (s.group.userData.pedPhase || 0)) * 0.55;
+            pp.legL.rotation.x = sw;
+            pp.legR.rotation.x = -sw;
+            pp.armL.rotation.x = -sw * 0.7;
+            pp.armR.rotation.x = sw * 0.7;
+            s.group.position.y = 0.18 + Math.abs(Math.sin(performance.now() * 0.009 + (s.group.userData.pedPhase || 0))) * 0.04;
+          }
         }
 
         // Parking spot: scrolls with the road; stop fully inside it to earn the bonus
@@ -2966,8 +3202,20 @@
             parkHud.textContent = '\u{1F17F} Stop here to park!';
             parkHud.style.color = '#ffb35c';
           } else {
-            parkHud.textContent = '\u{1F17F} Parking spot ahead';
-            parkHud.style.color = '';
+            const nearSide = playerLane === 0 ? -1 : (playerLane === LANE_X.length - 1 ? 1 : 0);
+            const nearSideDist = nearSide ? parkingBuildings
+              .filter(g => Math.sign(g.position.x) === nearSide)
+              .reduce((m, g) => Math.min(m, Math.abs(g.position.z - player.position.z)), Infinity) : Infinity;
+            if (nearSideDist < 9) {
+              parkHud.textContent = '\u{1F3E2} Press T / PARK to enter garage';
+              parkHud.style.color = '#7fd7ff';
+            } else if (nearSideDist < 20) {
+              parkHud.textContent = '\u{1F3E2} Parking building ahead - move to outer lane';
+              parkHud.style.color = '#9ec9e8';
+            } else {
+              parkHud.textContent = '\u{1F17F} Parking spot ahead';
+              parkHud.style.color = '';
+            }
           }
         }
 
@@ -2994,6 +3242,10 @@
         if (playerBlinkMats) {
           playerBlinkMats.left.color.set(blinkDir < 0 && blinkOn ? 0xffa126 : 0x3a2408);
           playerBlinkMats.right.color.set(blinkDir > 0 && blinkOn ? 0xffa126 : 0x3a2408);
+        }
+        if (signalHud) {
+          signalHud.textContent = blinkDir < 0 ? '\u25C0 LEFT' : (blinkDir > 0 ? 'RIGHT \u25B6' : '');
+          signalHud.style.opacity = blinkOn ? '1' : '0.3';
         }
 
         // Subtle suspension bob
@@ -3113,11 +3365,17 @@
           smoothing = 5;
         }
 
+        if (walking && humanGroup) {
+          camTargetPos.set(humanGroup.position.x * 0.6, 3.4, humanGroup.position.z + 7.5);
+          camLookTarget.set(humanGroup.position.x, 1.0, humanGroup.position.z - 5);
+          smoothing = 6;
+        }
+
         camera.position.lerp(camTargetPos, Math.min(1, dt * smoothing));
         camera.lookAt(camLookTarget);
 
         // Hide the car model in hood view so the camera isn't inside it
-        player.visible = !(playing && cameraMode === 1);
+        player.visible = !(playing && cameraMode === 1 && !walking);
 
         if (shakeTime > 0) {
           shakeTime -= dt;
@@ -3159,6 +3417,26 @@
 
         if (e.key === 'q' || e.key === 'Q') {
           toggleHeadlights();
+          return;
+        }
+
+        if (e.key === 'y' || e.key === 'Y') {
+          toggleWalk();
+          return;
+        }
+
+        if (e.key === 't' || e.key === 'T') {
+          tryParkInBuilding();
+          return;
+        }
+
+        if (e.key === 'z' || e.key === 'Z') {
+          setIndicator(-1);
+          return;
+        }
+
+        if (e.key === 'x' || e.key === 'X') {
+          setIndicator(1);
           return;
         }
 
@@ -3276,7 +3554,8 @@
         btnHorn.addEventListener('pointercancel', hornUp);
       }
       if (btnLight) btnLight.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); toggleHeadlights(); });
-      if (btnPark) bindHoldButton(btnPark, () => { initAudio(); keys['e'] = true; keys['E'] = true; }, () => { keys['e'] = false; keys['E'] = false; });
+      if (btnPark) bindHoldButton(btnPark, () => { initAudio(); tryParkInBuilding(); }, () => {});
+      if (btnWalk) btnWalk.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); toggleWalk(); });
 
       // Also allow tapping the scene to start
       renderer.domElement.addEventListener('pointerdown', (e) => {
