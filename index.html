@@ -1233,8 +1233,8 @@
         addBuilding(20 + Math.random() * 6, z - 4, 4 + Math.random() * 4, 6 + Math.random() * 14, 4 + Math.random() * 4, buildingColors[Math.floor(Math.random() * buildingColors.length)], 1);
 
         if (i % 2 === 0) {
-          addTree(-7.2 - Math.random() * 0.8, z + 2);
-          addTree(7.2 + Math.random() * 0.8, z - 1);
+          addTree(-10.4 - Math.random() * 0.8, z + 2);
+          addTree(10.4 + Math.random() * 0.8, z - 1);
         }
         if (i % 3 === 0) {
           addLightPole(-6.4, z - 2, 1);
@@ -1853,7 +1853,7 @@
         for (let i = 0; i < PARK_COUNT; i++) {
           const isBonus = sideSign > 0 && (i % 5 === 2); // gold bonus spots on the right
           const group = new THREE.Group();
-          group.position.set(sideSign * 5.85, 0, 8 - i * PARK_SPACING + (sideSign > 0 ? 0 : -13));
+          group.position.set(sideSign * 8.55, 0.18, 8 - i * PARK_SPACING + (sideSign > 0 ? 0 : -13)); // on the raised sidewalk slab
           const lineMat = isBonus ? new THREE.MeshBasicMaterial({ color: 0xffc21c }) : parkLineMat;
           [-0.95, 0.95].forEach(function (ox) {
             const line = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 6.4), lineMat);
