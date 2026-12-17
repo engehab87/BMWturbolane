@@ -748,6 +748,7 @@
           &nbsp;&middot;&nbsp; stop in the outer lane by a bay to <span style="color:#7dffb2;font-weight:700;">park on the sidewalk</span> (+$25, gold spot +$150)
           &nbsp;&middot;&nbsp; <span class="kbd">H</span> horn
           &nbsp;&middot;&nbsp; <span class="kbd">Q</span> lights
+          &nbsp;&middot;&nbsp; <span class="kbd">E</span> enter parking building
           &nbsp;&middot;&nbsp; <span class="kbd">C</span> camera
           &nbsp;&middot;&nbsp; <span class="kbd">P</span> pause
         </div>
@@ -826,13 +827,14 @@
     <div class="touch-group">
       <button class="touch-btn horn" id="btnHorn" aria-label="Horn">HORN</button>
       <button class="touch-btn horn" id="btnLight" aria-label="Toggle headlights">LIGHT</button>
+      <button class="touch-btn horn" id="btnEnter" aria-label="Enter parking building">ENTER</button>
       <button class="touch-btn brake" id="btnReverse" aria-label="Reverse">REV</button>
       <button class="touch-btn brake" id="btnBrake" aria-label="Brake">BRK</button>
       <button class="touch-btn gas" id="btnGas" aria-label="Gas">GAS</button>
     </div>
   </div>
 
-  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
+  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; E = enter parking building &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
 
   <script src="three.min.js"></script>
   <script>
@@ -898,6 +900,7 @@
       const btnReverse = document.getElementById('btnReverse');
       const btnHorn = document.getElementById('btnHorn');
       const btnLight = document.getElementById('btnLight');
+      const btnEnter = document.getElementById('btnEnter');
       const cashHud = document.getElementById('cashHud');
       const lvlEngineEl = document.getElementById('lvlEngine');
       const lvlBrakesEl = document.getElementById('lvlBrakes');
@@ -2296,6 +2299,8 @@
       let parkProgress = 0;
       let sidewalkParked = null;
       let garageParked = null;
+      let garageEntering = false;
+      let garageNear = false;
       const PARK_BONUS = 150;
       let pendingNextLevel = level;
       let lastClearedLevel = level;
@@ -2438,6 +2443,8 @@
         if (levelProgressHud) levelProgressHud.textContent = 'Goal 0%';
         sidewalkParked = null;
         garageParked = null;
+        garageEntering = false;
+        garageNear = false;
         if (parkHud) { parkHud.textContent = '\u{1F17F} Parking spot ahead'; parkHud.style.color = ''; }
         if (trafficHud) trafficHud.textContent = '1890-2030';
       }
@@ -2730,7 +2737,11 @@
         const cruise = 18 + distance * 0.0008;
         const maxSpeedUnits = tuning.maxSpeed; // 1000 km/h cap
         const maxReverseUnits = tuning.maxSpeed * 0.18; // reverse cap (~180 km/h backwards)
-        if (isBrakeDown()) {
+        if (garageEntering) {
+          // Auto-braking while driving into the parking building (E key)
+          const decIn = tuning.brakePower * tuning.brakeResponse * 0.5 * dt;
+          speed = Math.max(0, speed - decIn);
+        } else if (isBrakeDown()) {
           // Strong brakes override gas/reverse: hard stop from any speed
           const dec = tuning.brakePower * tuning.brakeResponse * 0.5 * dt;
           speed = speed > 0 ? Math.max(0, speed - dec) : Math.min(0, speed + dec);
@@ -2815,25 +2826,32 @@
           }
         }
 
-        // Drive into the parking building: stopped by its entrance -> pull inside and park
-        if (!garageParked && !sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1) && isBrakeDown() && Math.abs(speed) < 1.5) {
-          const gSide = playerLane === 0 ? -1 : 1;
-          const gb = parkingBuildings.find(g => Math.sign(g.position.x) === gSide && Math.abs(g.position.z - player.position.z) < 9);
-          if (gb) {
-            garageParked = gb;
-            playerTargetX = gb.position.x - gSide * 2.2;
+        // Drive into the parking building: brake-stop by its entrance, or press E alongside it
+        garageNear = false;
+        if (!garageParked && !sidewalkParked && (playerLane === 0 || playerLane === LANE_X.length - 1)) {
+          const gSide0 = playerLane === 0 ? -1 : 1;
+          garageNear = parkingBuildings.some(g => Math.sign(g.position.x) === gSide0 && Math.abs(g.position.z - player.position.z) < 14);
+          const wantEnter = (isBrakeDown() && Math.abs(speed) < 1.5) || keys['e'] || keys['E'];
+          if (wantEnter) {
+            const gb = parkingBuildings.find(g => Math.sign(g.position.x) === gSide0 && Math.abs(g.position.z - player.position.z) < 9);
+            if (gb) {
+              garageParked = gb;
+              garageEntering = true;
+              playerTargetX = gb.position.x - gSide0 * 2.2;
+            }
           }
         }
         if (garageParked) {
           playerTargetX = garageParked.position.x - Math.sign(garageParked.position.x) * 2.2;
           if (!garageParked.userData.enterPaid && Math.abs(player.position.x - playerTargetX) < 0.4) {
             garageParked.userData.enterPaid = true;
+            garageEntering = false;
             cash += 50;
             localStorage.setItem('bmwCash', String(Math.floor(cash)));
             refreshGarageUI();
             showLevelToast('🅿 Parked in the parking building! +$50');
           }
-          if (isGasDown() || isReverseDown()) {
+          if ((isGasDown() || isReverseDown()) && !garageEntering) {
             garageParked = null;
             playerTargetX = LANE_X[playerLane];
           }
@@ -2910,6 +2928,12 @@
           } else if (parkInX && parkInZ) {
             parkHud.textContent = '\u{1F17F} Stop here to park!';
             parkHud.style.color = '#ffb35c';
+          } else if (garageParked) {
+            parkHud.textContent = '🅿 Parked in the parking building - gas to exit';
+            parkHud.style.color = '#7dffb2';
+          } else if (garageNear) {
+            parkHud.textContent = '🅿 Parking building! Press E or brake to go in';
+            parkHud.style.color = '#7dffb2';
           } else {
             parkHud.textContent = '\u{1F17F} Parking spot ahead';
             parkHud.style.color = '';
@@ -3195,6 +3219,7 @@
       bindHoldButton(btnGas, () => { initAudio(); keys['w'] = true; keys['ArrowUp'] = true; if (state === 'start') startGame(); }, () => { keys['w'] = false; keys['ArrowUp'] = false; });
       bindHoldButton(btnBrake, () => { initAudio(); keys['s'] = true; keys['ArrowDown'] = true; if (state === 'start') startGame(); }, () => { keys['s'] = false; keys['ArrowDown'] = false; });
       if (btnReverse) bindHoldButton(btnReverse, () => { initAudio(); keys['r'] = true; keys['R'] = true; if (state === 'start') startGame(); }, () => { keys['r'] = false; keys['R'] = false; });
+      if (btnEnter) bindHoldButton(btnEnter, () => { initAudio(); keys['e'] = true; keys['E'] = true; if (state === 'start') startGame(); }, () => { keys['e'] = false; keys['E'] = false; });
 
       if (btnHorn) {
         const hornDown = (e) => { e.preventDefault(); btnHorn.classList.add('active'); initAudio(); honkTraffic(); playHorn(); };
