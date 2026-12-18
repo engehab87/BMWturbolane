@@ -684,6 +684,7 @@
       <span class="label" id="parkHud" style="margin-top:2px; font-size:10px; color:#9aa6c3; letter-spacing:0.5px;">&#127135; Parking spot ahead</span>
       <span class="label" id="hudPlayerId" style="margin-top:2px; font-size:10px; color:#ffd83d; letter-spacing:0.5px;">&#128179; BMW-000000</span>
       <span class="label" id="signalHud" style="margin-top:2px; font-size:11px; color:#ffb347; min-height:14px; letter-spacing:1px;"></span>
+      <span class="label" id="raceHud" style="margin-top:2px; font-size:11px; color:#7dffb2; min-height:14px; letter-spacing:0.5px;"></span>
     </div>
     <div class="box" style="text-align:right;">
       <span class="label">Traffic</span>
@@ -916,6 +917,7 @@
         <button class="phone-app" data-phone="garage"><span class="pico">&#128295;</span>Garage</button>
         <button class="phone-app" data-phone="cash"><span class="pico">&#128176;</span>Cash</button>
         <button class="phone-app" data-phone="friends"><span class="pico">&#128101;</span>Friends</button>
+        <button class="phone-app" data-phone="messages"><span class="pico">&#128172;</span>Messages</button>
       </div>
       <div class="phone-friends" id="phoneFriendsView">
         <button class="phone-back" id="phoneBackBtn">&#8249; Apps</button>
@@ -927,6 +929,12 @@
         </div>
         <button class="phone-drive" id="driveTogetherBtn">&#9654; Drive together</button>
         <div style="color:#9aa6c3;font-size:10px;text-align:center;">2 players on one keyboard: P1 = WASD · P2 = Arrow keys</div>
+      </div>
+      <div class="phone-friends" id="phoneMessagesView">
+        <button class="phone-back" id="phoneMsgBackBtn">&#8249; Apps</button>
+        <div class="friend-me">&#128172; Messages</div>
+        <div id="messagesList"></div>
+        <button class="phone-drive" id="newRaceBtn">&#127937; New race challenge</button>
       </div>
       <button class="phone-close" id="phoneClose" aria-label="Close phone"></button>
     </div>
@@ -1036,6 +1044,7 @@
             showLevelToast('🗺 Nearest parking building: ' + Math.round(bestDz) + 'm away');
           }
           else if (act === 'garage') showLevelToast('🔧 Your garage is with your house on the right (MY GARAGE sign) - press T by it to park inside');
+          else if (act === 'messages') openMessagesView();
           else if (act === 'friends') openFriendsView();
           else if (act === 'cash') showLevelToast('💰 Cash: $' + Math.floor(cash));
         });
@@ -2737,6 +2746,103 @@
       renderFriends();
       if (convoyOn) setConvoy(true, true);
 
+      // ---------- Phone messages + races ----------
+      let raceMsg = null;
+      try { raceMsg = JSON.parse(localStorage.getItem('bmwRaceMsg') || 'null'); } catch (e) { raceMsg = null; }
+      if (raceMsg && raceMsg.state === 'racing') { raceMsg.state = 'cancelled'; localStorage.setItem('bmwRaceMsg', JSON.stringify(raceMsg)); }
+      let raceActive = false;
+      let raceStartDistance = 0;
+      let raceP2Distance = 0;
+      let raceTarget = 0;
+      const raceHudEl = document.getElementById('raceHud');
+      function saveRaceMsg() { if (raceMsg) localStorage.setItem('bmwRaceMsg', JSON.stringify(raceMsg)); }
+      function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+      function generateRaceMessage() {
+        const sender = friendsList.length ? friendsList[Math.floor(Math.random() * friendsList.length)] : { name: 'Street Racer', id: 'BMW-200001' };
+        raceMsg = { fromName: sender.name, fromId: sender.id, prize: 100 + Math.floor(Math.random() * 4) * 50 + Math.floor(level / 10) * 10, state: 'pending' };
+        saveRaceMsg();
+        renderMessages();
+      }
+      function renderMessages() {
+        const listEl = document.getElementById('messagesList');
+        if (!listEl) return;
+        let html = '';
+        html += '<div class="friend-row" style="display:block;"><span class="fname">👋 Welcome!</span><span class="fid">Your BMW is ready - drive safe!</span></div>';
+        html += '<div class="friend-row" style="margin-top:6px;display:block;"><span class="fname">🔧 Garage news</span><span class="fid">New cars in the showroom - visit the garage!</span></div>';
+        if (raceMsg) {
+          let status = '';
+          let buttons = '';
+          if (raceMsg.state === 'pending') {
+            status = 'First to the goal wins the race.';
+            buttons = '<div style="display:flex;gap:6px;margin-top:8px;"><button id="raceAcceptBtn" style="flex:1;border:0;border-radius:10px;padding:9px;background:#2bff88;color:#04150a;font-weight:900;cursor:pointer;font-family:inherit;">🏁 Accept race</button><button id="raceDeclineBtn" style="flex:1;border:0;border-radius:10px;padding:9px;background:rgba(255,255,255,0.16);color:#fff;font-weight:800;cursor:pointer;font-family:inherit;">Decline</button></div>';
+          } else if (raceMsg.state === 'racing') {
+            status = 'Racing now... first to the goal wins!';
+          } else if (raceMsg.state === 'won') {
+            status = '🏆 You won! Prize $' + raceMsg.prize + ' collected.';
+          } else if (raceMsg.state === 'lost') {
+            status = '🏁 ' + escHtml(raceMsg.fromName) + ' finished first. Rematch?';
+          } else if (raceMsg.state === 'declined') {
+            status = 'Challenge declined.';
+          } else if (raceMsg.state === 'cancelled') {
+            status = 'Race cancelled.';
+          }
+          html += '<div class="friend-row" style="margin-top:6px;display:block;"><span class="fname">🏁 Race challenge from ' + escHtml(raceMsg.fromName) + '</span><span class="fid">Prize $' + raceMsg.prize + ' · ' + status + '</span>' + buttons + '</div>';
+        }
+        listEl.innerHTML = html;
+        const acc = document.getElementById('raceAcceptBtn');
+        if (acc) acc.addEventListener('click', function () { initAudio(); acceptRace(); });
+        const dec = document.getElementById('raceDeclineBtn');
+        if (dec) dec.addEventListener('click', function () { raceMsg.state = 'declined'; saveRaceMsg(); renderMessages(); });
+      }
+      function acceptRace() {
+        if (!raceMsg) return;
+        const f = friendsList.find(function (x) { return x.id === raceMsg.fromId; }) || { name: raceMsg.fromName, id: raceMsg.fromId };
+        setTwoPlayer(true, false, f);
+        raceActive = true;
+        raceStartDistance = distance;
+        raceP2Distance = 0;
+        raceTarget = levelGoal(level);
+        raceMsg.state = 'racing';
+        saveRaceMsg();
+        renderMessages();
+        showLevelToast('🏁 Race vs ' + f.name + ' - first to the goal wins $' + raceMsg.prize);
+      }
+      function finishRace(won) {
+        raceActive = false;
+        raceMsg.state = won ? 'won' : 'lost';
+        saveRaceMsg();
+        if (raceHudEl) raceHudEl.textContent = '';
+        if (won) {
+          cash += raceMsg.prize;
+          localStorage.setItem('bmwCash', String(Math.floor(cash)));
+          refreshGarageUI();
+          showLevelToast('🏆 You won the race! +$' + raceMsg.prize);
+        } else {
+          showLevelToast('🏁 ' + (p2Friend ? p2Friend.name : 'Friend') + ' finished first!');
+        }
+        renderMessages();
+      }
+      function openMessagesView() {
+        const apps = document.getElementById('phoneAppsView');
+        const fv = document.getElementById('phoneFriendsView');
+        const mv = document.getElementById('phoneMessagesView');
+        if (apps) apps.style.display = 'none';
+        if (fv) fv.style.display = 'none';
+        if (mv) mv.style.display = 'flex';
+        renderMessages();
+      }
+      function closeMessagesView() {
+        const mv = document.getElementById('phoneMessagesView');
+        const apps = document.getElementById('phoneAppsView');
+        if (mv) mv.style.display = 'none';
+        if (apps) apps.style.display = '';
+      }
+      const newRaceBtnEl = document.getElementById('newRaceBtn');
+      if (newRaceBtnEl) newRaceBtnEl.addEventListener('click', function () { initAudio(); generateRaceMessage(); showLevelToast('💬 New race challenge received!'); });
+      const phoneMsgBackBtnEl = document.getElementById('phoneMsgBackBtn');
+      if (phoneMsgBackBtnEl) phoneMsgBackBtnEl.addEventListener('click', closeMessagesView);
+      renderMessages();
+
       // ---------- Personal accounts (each account saves everything separately on this device) ----------
       const SAVE_KEYS = ['bmwCash', 'bmwUpEngine', 'bmwUpBrakes', 'bmwUpHandling', 'bmwOwnedCars', 'bmwSelectedCar', 'bmwLevel', 'bmwBestLevel', 'bmwTurboLane3dBest', 'bmwPlayerID', 'bmwFriends', 'bmwConvoyOn'];
       function loadAccounts() { try { const a = JSON.parse(localStorage.getItem('bmwAccounts') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -3308,6 +3414,7 @@
         playerTargetX = LANE_X[2];
         player.position.set(LANE_X[2], 0, 3.5);
         player.rotation.set(0, Math.PI, 0);
+        if (raceActive) { raceActive = false; if (raceMsg && raceMsg.state === 'racing') { raceMsg.state = 'cancelled'; saveRaceMsg(); } if (raceHudEl) raceHudEl.textContent = ''; }
         if (twoPlayerOn && p2Car) { p2Lane = 3; p2Speed = 0; p2RelZ = -8; p2Car.position.set(LANE_X[p2Lane], 0, player.position.z - 8); p2Car.rotation.set(0, Math.PI, 0); }
         playerTilt = 0;
         shakeTime = 0;
@@ -3637,6 +3744,15 @@
         updateEngineSound(dt);
         updateFriendConvoy(dt);
         updateTwoPlayer(dt);
+        if (raceActive && state === 'playing' && raceMsg && raceTarget > 0) {
+          raceP2Distance += p2Speed * dt * 10;
+          const p1Prog = distance - raceStartDistance;
+          const p1Pct = Math.min(100, Math.floor((p1Prog / raceTarget) * 100));
+          const p2Pct = Math.min(100, Math.floor((raceP2Distance / raceTarget) * 100));
+          if (raceHudEl) raceHudEl.textContent = '🏁 Race: You ' + p1Pct + '% · ' + (p2Friend ? p2Friend.name : 'Friend') + ' ' + p2Pct + '%';
+          if (p1Prog >= raceTarget) finishRace(true);
+          else if (raceP2Distance >= raceTarget) finishRace(false);
+        }
 
         if (state !== 'playing') {
           if (state === 'over') {
