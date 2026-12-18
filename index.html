@@ -706,7 +706,7 @@
         <img class="game-logo" src="game-logo.svg" alt="BMW Turbo Lane logo" style="width:min(360px,92%);height:auto;display:block;margin:0 auto 12px;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.55));">
         <h1>BMW <span>TURBO LANE</span></h1>
         <p class="landing-sub">Pick your BMW, choose any level, and beat it alone. Each level is its own run with its own goal — clear it to unlock the next one.</p>
-        <div class="landing-badge">3D Town Drive &nbsp;&middot;&nbsp; 0-1000 km/h &nbsp;&middot;&nbsp; Slow Gas &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030) &nbsp;&middot;&nbsp; Parking Bonus</div>
+        <div class="landing-badge">3D Town Drive &nbsp;&middot;&nbsp; 0-300 km/h &nbsp;&middot;&nbsp; Medium Speed &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030) &nbsp;&middot;&nbsp; Parking Bonus</div>
         <div style="margin-top:14px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.2); font-size:12px; color:#d6deef;">
           Current level: <strong id="startLevel" style="color:#4dd4ff;">1</strong> / 9000 <span style="color:#8fa0bf;">(each level is a standalone run)</span>
         </div>
@@ -2959,7 +2959,7 @@
         const handling = upgrades.handling - 1;
         return {
           maxSpeed: 68,                       // 68 units = 1000 km/h
-          accel: 0.35 + engine * 0.08,        // slow gas (engine upgrade = a bit quicker)
+          accel: 0.9 + engine * 0.18,         // medium acceleration (engine upgrade = quicker)
           overboost: 0,                       // unused
           brakePower: 30 + brakes * 4,        // 30..46 (strong brakes)
           brakeResponse: 7 + brakes * 1.0,    // 7..11
@@ -3355,12 +3355,12 @@
           if (isP2BrakeDown()) {
             p2Speed = Math.max(0, p2Speed - tun2.brakePower * tun2.brakeResponse * 0.5 * dt);
           } else if (isP2GasDown()) {
-            p2Speed += (8 + (tun2.maxSpeed - p2Speed) * 0.02) * tun2.accel * dt * 2.2;
+            p2Speed += (8 + ((tun2.maxSpeed * 0.3) - p2Speed) * 0.02) * tun2.accel * dt * 2.2;
           } else {
-            const cruise2 = Math.min(tun2.maxSpeed, 18 + distance * 0.0008);
+            const cruise2 = Math.min(tun2.maxSpeed * 0.3, 18 + distance * 0.0008);
             p2Speed += (cruise2 - p2Speed) * Math.min(1, dt * 1.5);
           }
-          p2Speed = Math.max(0, Math.min(p2Speed, tun2.maxSpeed));
+          p2Speed = Math.max(0, Math.min(p2Speed, tun2.maxSpeed * 0.3));
           p2RelZ += (p2Speed - speed) * dt;
           if (p2RelZ < -55) p2RelZ = 28;
           if (p2RelZ > 34) p2RelZ = -46;
@@ -3796,10 +3796,10 @@
           wp.armR.rotation.x = swing * 0.7;
           humanGroup.position.y = (insideHouse ? 0.2 : 0) + (wMoving ? Math.abs(Math.sin(walkPhase)) * 0.05 : 0);
         } else {
-        // Speed: gas = forward (slow gas), R = reverse/back, S/Down = brake. Capped at 1000 km/h forward.
+        // Speed: gas = forward (medium speed), R = reverse/back, S/Down = brake. Capped at 300 km/h forward.
         const cruise = 18 + distance * 0.0008;
-        const maxSpeedUnits = tuning.maxSpeed; // 1000 km/h cap
-        const maxReverseUnits = tuning.maxSpeed * 0.18; // reverse cap (~180 km/h backwards)
+        const maxSpeedUnits = tuning.maxSpeed * 0.3; // 300 km/h medium-speed cap
+        const maxReverseUnits = tuning.maxSpeed * 0.18; // reverse cap (~180 km/h backwards, unchanged)
         if (walkPendingExit) {
           // Auto-brake to a stop, then let the human out
           const decStop = tuning.brakePower * tuning.brakeResponse * 0.7 * dt;
@@ -3814,7 +3814,7 @@
           const dec = tuning.brakePower * tuning.brakeResponse * 0.5 * dt;
           speed = speed > 0 ? Math.max(0, speed - dec) : Math.min(0, speed + dec);
         } else if (isGasDown()) {
-          // Gentle acceleration for a "slow gas" feel
+          // Medium acceleration toward the 300 km/h cap
           speed += (8 + (maxSpeedUnits - speed) * 0.02) * tuning.accel * dt;
         } else if (isReverseDown()) {
           const revTarget = -maxReverseUnits;
@@ -3838,8 +3838,8 @@
           levelDistance += step;
         }
 
-        // Speedometer: 0-1000 km/h forward, negative while reversing (R)
-        const kmh = Math.round(Math.max(-1000, Math.min(1000, (speed / tuning.maxSpeed) * 1000)));
+        // Speedometer: 0-300 km/h forward (medium speed), negative while reversing (R)
+        const kmh = Math.round(Math.max(-180, Math.min(300, (speed / tuning.maxSpeed) * 1000)));
         speedHud.textContent = (kmh < 0 ? '-' + Math.abs(kmh) : kmh) + ' km/h';
         speedHud.style.fontSize = '20px';
         speedHud.style.color = isBrakeDown() ? '#ffb3b3' : (isGasDown() ? '#7fd7ff' : (kmh < 0 ? '#d0a2ff' : ''));
