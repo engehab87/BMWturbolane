@@ -266,6 +266,19 @@
     .phone-app .pico { font-size:24px; line-height:1; }
     .phone-close { margin-top:auto; align-self:center; width:110px; height:22px; border-radius:99px; border:0; background:rgba(255,255,255,0.85); cursor:pointer; flex:none; }
     @media (max-width:520px){ .phone{ right:8px; width:212px; height:440px; } }
+    .phone-friends { flex:1; display:none; flex-direction:column; gap:8px; overflow-y:auto; min-height:0; }
+    .phone-back { align-self:flex-start; border:0; border-radius:99px; padding:6px 12px; background:rgba(255,255,255,0.14); color:#fff; font-weight:800; cursor:pointer; font-family:inherit; font-size:12px; }
+    .friend-me { color:#fff; font-size:13px; background:rgba(255,216,61,0.14); border:1px solid rgba(255,216,61,0.4); border-radius:12px; padding:8px 10px; }
+    .friend-row { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.08); border-radius:12px; padding:7px 9px; color:#fff; font-size:12px; }
+    .friend-row .dot { width:9px; height:9px; border-radius:50%; background:#2bff88; flex:none; }
+    .friend-row .fname { font-weight:800; display:block; }
+    .friend-row .fid { color:#9eeaff; font-size:10px; display:block; }
+    .friend-row .fbtns { margin-left:auto; display:flex; gap:5px; flex:none; }
+    .friend-row .fbtns button { border:0; border-radius:9px; padding:6px 8px; cursor:pointer; font-weight:800; background:rgba(255,255,255,0.16); color:#fff; font-family:inherit; }
+    .friend-add { display:flex; gap:6px; }
+    .friend-add input { flex:1; min-width:0; border-radius:10px; border:1px solid rgba(255,255,255,0.25); background:rgba(0,0,0,0.35); color:#fff; padding:8px; font-family:inherit; }
+    .friend-add button { border:0; border-radius:10px; padding:8px 12px; font-weight:800; cursor:pointer; background:#38bdf8; color:#04121f; font-family:inherit; }
+    .phone-drive { padding:11px; border-radius:14px; border:0; background:linear-gradient(180deg,#ffd83d,#ffb800); font-weight:900; color:#161300; cursor:pointer; font-family:inherit; font-size:13px; }
     .side-menu { display:flex; flex-direction:column; gap:8px; margin-top:16px; align-items:stretch; text-align:left; }
     .side-btn { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.16); background:rgba(10,14,24,0.72); color:#eaf2ff; font-size:14px; font-weight:700; cursor:pointer; backdrop-filter: blur(4px); transition: border-color .15s, background .15s, transform .1s; font-family: inherit; }
     .side-btn:hover { border-color: rgba(77,212,255,0.65); background: rgba(20,40,70,0.85); }
@@ -669,6 +682,7 @@
       <span class="label" style="margin-top:4px;">Level <span id="levelHud" style="color:#fff;font-size:13px;font-weight:800;">1</span> / 9000</span>
       <span class="label" id="levelProgressHud" style="margin-top:2px; font-size:10px; color:#9eeaff; letter-spacing:0.5px;">Goal 0%</span>
       <span class="label" id="parkHud" style="margin-top:2px; font-size:10px; color:#9aa6c3; letter-spacing:0.5px;">&#127135; Parking spot ahead</span>
+      <span class="label" id="hudPlayerId" style="margin-top:2px; font-size:10px; color:#ffd83d; letter-spacing:0.5px;">&#128179; BMW-000000</span>
       <span class="label" id="signalHud" style="margin-top:2px; font-size:11px; color:#ffb347; min-height:14px; letter-spacing:1px;"></span>
     </div>
     <div class="box" style="text-align:right;">
@@ -694,6 +708,9 @@
         <div class="landing-badge">3D Town Drive &nbsp;&middot;&nbsp; 0-1000 km/h &nbsp;&middot;&nbsp; Slow Gas &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030) &nbsp;&middot;&nbsp; Parking Bonus</div>
         <div style="margin-top:14px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.2); font-size:12px; color:#d6deef;">
           Current level: <strong id="startLevel" style="color:#4dd4ff;">1</strong> / 9000 <span style="color:#8fa0bf;">(each level is a standalone run)</span>
+        </div>
+        <div style="margin-top:8px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,216,61,0.35); background:rgba(0,0,0,0.25); font-size:12px; color:#d6deef;">
+          &#128179; Your ID: <strong id="landingPlayerId" style="color:#ffd83d;">BMW-000000</strong>
         </div>
         <div class="side-menu">
           <button class="side-btn" id="menuGarageBtn"><span class="ico">&#128663;</span> Garage</button>
@@ -868,7 +885,7 @@
     <div class="phone-screen">
       <div class="phone-clock" id="phoneClock">--:--</div>
       <div class="phone-date" id="phoneDate">BMW Turbo Lane</div>
-      <div class="phone-apps">
+      <div class="phone-apps" id="phoneAppsView">
         <button class="phone-app" data-phone="lights"><span class="pico">&#128161;</span>Lights Q</button>
         <button class="phone-app" data-phone="walk"><span class="pico">&#128694;</span>Walk Y</button>
         <button class="phone-app" data-phone="park"><span class="pico">&#127979;</span>Park T</button>
@@ -878,6 +895,17 @@
         <button class="phone-app" data-phone="map"><span class="pico">&#128533;</span>Map</button>
         <button class="phone-app" data-phone="garage"><span class="pico">&#128295;</span>Garage</button>
         <button class="phone-app" data-phone="cash"><span class="pico">&#128176;</span>Cash</button>
+        <button class="phone-app" data-phone="friends"><span class="pico">&#128101;</span>Friends</button>
+      </div>
+      <div class="phone-friends" id="phoneFriendsView">
+        <button class="phone-back" id="phoneBackBtn">&#8249; Apps</button>
+        <div class="friend-me">&#128179; <strong id="phonePlayerId">BMW-000000</strong><span> · You</span></div>
+        <div id="friendsList"></div>
+        <div class="friend-add">
+          <input id="friendInput" placeholder="Friend name or ID (BMW-123456)">
+          <button id="friendAddBtn">Add</button>
+        </div>
+        <button class="phone-drive" id="driveTogetherBtn">&#9654; Drive together</button>
       </div>
       <button class="phone-close" id="phoneClose" aria-label="Close phone"></button>
     </div>
@@ -903,6 +931,8 @@
       const finalLevelEl = document.getElementById('finalLevel');
       const levelToast = document.getElementById('levelToast');
       const levelProgressHud = document.getElementById('levelProgressHud');
+      const hudPlayerIdEl = document.getElementById('hudPlayerId');
+      const landingPlayerIdEl = document.getElementById('landingPlayerId');
       const parkHud = document.getElementById('parkHud');
       const signalHud = document.getElementById('signalHud');
       const camBtn = document.getElementById('camBtn');
@@ -985,6 +1015,7 @@
             showLevelToast('🗺 Nearest parking building: ' + Math.round(bestDz) + 'm away');
           }
           else if (act === 'garage') showLevelToast('🔧 Your garage is with your house on the right (MY GARAGE sign) - press T by it to park inside');
+          else if (act === 'friends') openFriendsView();
           else if (act === 'cash') showLevelToast('💰 Cash: $' + Math.floor(cash));
         });
       });
@@ -1886,14 +1917,19 @@
           humanGroup.position.set(player.position.x - 1.5, 0, player.position.z + 0.4);
           humanGroup.rotation.y = Math.PI;
           humanGroup.visible = true;
-          showLevelToast('🚶 Out of the car - WASD walk, Y get in');
+          showLevelToast('🚶 Out of the car - engine off, WASD walk, Y get in');
         } else {
           const dxh = humanGroup.position.x - player.position.x;
           const dzh = humanGroup.position.z - player.position.z;
           if (Math.hypot(dxh, dzh) > 4) { showLevelToast('Go back to your car first'); return; }
           walking = false;
           humanGroup.visible = false;
-          showLevelToast('Back in the car');
+          if (lightsOn) {
+            lightsOn = false;
+            playerLightParts.spots.forEach(function (s) { s.visible = false; });
+            playerLightParts.cones.forEach(function (c) { c.visible = false; });
+          }
+          showLevelToast('🚗 Back in the car - engine on');
         }
       }
 
@@ -2525,6 +2561,147 @@
       }
       function saveUpgrade(key, val) { localStorage.setItem(key, String(val)); }
 
+      // ---------- Player ID + Friends + convoy (play together) ----------
+      let playerID = localStorage.getItem('bmwPlayerID');
+      if (!playerID) { playerID = 'BMW-' + Math.floor(100000 + Math.random() * 900000); localStorage.setItem('bmwPlayerID', playerID); }
+      if (hudPlayerIdEl) hudPlayerIdEl.textContent = '🆔 ' + playerID;
+      if (landingPlayerIdEl) landingPlayerIdEl.textContent = playerID;
+      const DEFAULT_FRIENDS = [
+        { name: 'Alex', id: 'BMW-100001' },
+        { name: 'Sara', id: 'BMW-100002' },
+        { name: 'Omar', id: 'BMW-100003' }
+      ];
+      let friendsList = [];
+      try {
+        const rawFriends = JSON.parse(localStorage.getItem('bmwFriends') || 'null');
+        friendsList = (Array.isArray(rawFriends) && rawFriends.length) ? rawFriends : DEFAULT_FRIENDS.slice();
+      } catch (e) { friendsList = DEFAULT_FRIENDS.slice(); }
+      function saveFriends() { localStorage.setItem('bmwFriends', JSON.stringify(friendsList)); }
+      let convoyOn = localStorage.getItem('bmwConvoyOn') === '1';
+      let convoyCars = [];
+      function makeNameSprite(text) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = 'rgba(6,10,20,0.85)';
+        g.fillRect(4, 6, 248, 52);
+        g.strokeStyle = 'rgba(255,255,255,0.5)';
+        g.lineWidth = 3;
+        g.strokeRect(4, 6, 248, 52);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 32px Arial, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(text, 128, 34);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+        sp.scale.set(1.7, 0.42, 1);
+        return sp;
+      }
+      function setConvoy(on, silent, onlyFriend) {
+        convoyOn = on;
+        localStorage.setItem('bmwConvoyOn', on ? '1' : '0');
+        convoyCars.forEach(function (c) { scene.remove(c.group); });
+        convoyCars = [];
+        if (on) {
+          const picks = onlyFriend ? [onlyFriend] : friendsList.slice(0, 3);
+          const cols = [0xc62828, 0xe6e7ea, 0x17191d];
+          picks.forEach(function (f, i) {
+            const car = makeBMWCar({ bodyColor: cols[i % 3], isPlayer: false });
+            car.rotation.set(0, Math.PI, 0);
+            const sprite = makeNameSprite(f.name);
+            sprite.position.set(0, 2.3, 0);
+            car.add(sprite);
+            scene.add(car);
+            convoyCars.push({ group: car, offsetLane: (i === 1 ? 1 : -1), offsetZ: (i === 0 ? -6 : (i === 1 ? 5 : -12)) });
+          });
+          updateFriendConvoy(0.016);
+          if (!silent) showLevelToast('👥 Driving together with ' + picks.map(function (f) { return f.name; }).join(', '));
+        }
+        const b = document.getElementById('driveTogetherBtn');
+        if (b) b.innerHTML = on ? '■ Stop driving together' : '&#9654; Drive together';
+      }
+      function updateFriendConvoy(dt) {
+        if (!convoyOn || !player) return;
+        convoyCars.forEach(function (c) {
+          const targetLane = Math.max(0, Math.min(LANE_X.length - 1, playerLane + c.offsetLane));
+          const tx = LANE_X[targetLane];
+          c.group.position.x += (tx - c.group.position.x) * Math.min(1, dt * 3.5);
+          c.group.position.z = player.position.z + c.offsetZ;
+          c.group.position.y = Math.sin(performance.now() * 0.01 + c.offsetZ) * 0.015;
+          c.group.rotation.y = Math.PI;
+        });
+      }
+      function renderFriends() {
+        const listEl = document.getElementById('friendsList');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        friendsList.forEach(function (f, idx) {
+          const row = document.createElement('div');
+          row.className = 'friend-row';
+          row.innerHTML = '<span class="dot"></span><span><span class="fname"></span><span class="fid"></span></span>';
+          row.querySelector('.fname').textContent = f.name;
+          row.querySelector('.fid').textContent = f.id;
+          const btns = document.createElement('span');
+          btns.className = 'fbtns';
+          const driveBtn = document.createElement('button');
+          driveBtn.textContent = '▶';
+          driveBtn.title = 'Drive together';
+          driveBtn.addEventListener('click', function () { initAudio(); setConvoy(true, false, f); });
+          const remBtn = document.createElement('button');
+          remBtn.textContent = '✕';
+          remBtn.addEventListener('click', function () {
+            friendsList.splice(idx, 1);
+            saveFriends();
+            renderFriends();
+            if (convoyOn) setConvoy(true, true);
+          });
+          btns.appendChild(driveBtn);
+          btns.appendChild(remBtn);
+          row.appendChild(btns);
+          listEl.appendChild(row);
+        });
+        const me = document.getElementById('phonePlayerId');
+        if (me) me.textContent = playerID;
+      }
+      function openFriendsView() {
+        const apps = document.getElementById('phoneAppsView');
+        const fv = document.getElementById('phoneFriendsView');
+        if (apps) apps.style.display = 'none';
+        if (fv) fv.style.display = 'flex';
+        renderFriends();
+      }
+      function closeFriendsView() {
+        const apps = document.getElementById('phoneAppsView');
+        const fv = document.getElementById('phoneFriendsView');
+        if (fv) fv.style.display = 'none';
+        if (apps) apps.style.display = '';
+      }
+      function addFriendFromInput() {
+        const inp = document.getElementById('friendInput');
+        const v = (inp && inp.value ? inp.value : '').trim();
+        if (!v) return;
+        let name = v;
+        let id;
+        if (/^BMW-\d{6}$/i.test(v)) { id = v.toUpperCase(); name = 'Friend ' + id.slice(4); }
+        else { id = 'BMW-' + Math.floor(100000 + Math.random() * 900000); }
+        if (friendsList.some(function (f) { return f.id === id; })) { showLevelToast('Already friends!'); return; }
+        friendsList.push({ name: name, id: id });
+        saveFriends();
+        renderFriends();
+        inp.value = '';
+        showLevelToast('👥 Added ' + name + ' (' + id + ')');
+      }
+      const friendAddBtnEl = document.getElementById('friendAddBtn');
+      if (friendAddBtnEl) friendAddBtnEl.addEventListener('click', function () { initAudio(); addFriendFromInput(); });
+      const friendInputEl = document.getElementById('friendInput');
+      if (friendInputEl) friendInputEl.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') addFriendFromInput(); });
+      const driveTogetherBtnEl = document.getElementById('driveTogetherBtn');
+      if (driveTogetherBtnEl) driveTogetherBtnEl.addEventListener('click', function () { initAudio(); setConvoy(!convoyOn); });
+      const phoneBackBtnEl = document.getElementById('phoneBackBtn');
+      if (phoneBackBtnEl) phoneBackBtnEl.addEventListener('click', closeFriendsView);
+      renderFriends();
+      if (convoyOn) setConvoy(true, true);
+
       let cash = Number(localStorage.getItem('bmwCash') || 0);
       let upgrades = {
         engine: loadUpgrade('bmwUpEngine'),
@@ -3141,7 +3318,7 @@
       function updateEngineSound(dt) {
         if (!audioReady || !audioCtx || !engineGain) return;
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-        const running = state === 'playing';
+        const running = state === 'playing' && !walking; // engine stops when you get out
         const gas = running && isGasDown();
         const braking = running && isBrakeDown() && speed > 8;
         const target = !running ? 0.0001 : (gas ? 0.09 : (braking ? 0.03 : 0.045));
@@ -3239,6 +3416,7 @@
       function update(dt) {
         // Engine sound always updates smoothly
         updateEngineSound(dt);
+        updateFriendConvoy(dt);
 
         if (state !== 'playing') {
           if (state === 'over') {
@@ -3542,7 +3720,7 @@
         // Exhaust
         exhaustTimer -= dt;
         const exhaustInterval = isGasDown() ? 0.03 : 0.09;
-        if (exhaustTimer <= 0) {
+        if (!walking && exhaustTimer <= 0) {
           spawnExhaustBurst(isGasDown());
           exhaustTimer = exhaustInterval;
         }
