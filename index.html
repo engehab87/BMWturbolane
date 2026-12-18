@@ -926,12 +926,13 @@
           <button id="friendAddBtn">Add</button>
         </div>
         <button class="phone-drive" id="driveTogetherBtn">&#9654; Drive together</button>
+        <div style="color:#9aa6c3;font-size:10px;text-align:center;">2 players on one keyboard: P1 = WASD · P2 = Arrow keys</div>
       </div>
       <button class="phone-close" id="phoneClose" aria-label="Close phone"></button>
     </div>
   </div>
 
-  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; Z/X = left/right signal &nbsp;|&nbsp; T = park in building &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; Y = get out / walk &nbsp;|&nbsp; M = phone &nbsp;|&nbsp; E = enter house/garage &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
+  <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; Z/X = left/right signal &nbsp;|&nbsp; T = park in building &nbsp;|&nbsp; F = 2-player &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; Y = get out / walk &nbsp;|&nbsp; M = phone &nbsp;|&nbsp; E = enter house/garage &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
 
   <script src="three.min.js"></script>
   <script>
@@ -2680,7 +2681,7 @@
           const driveBtn = document.createElement('button');
           driveBtn.textContent = '▶';
           driveBtn.title = 'Drive together';
-          driveBtn.addEventListener('click', function () { initAudio(); setConvoy(true, false, f); });
+          driveBtn.addEventListener('click', function () { initAudio(); setTwoPlayer(true, false, f); });
           const remBtn = document.createElement('button');
           remBtn.textContent = '✕';
           remBtn.addEventListener('click', function () {
@@ -2730,7 +2731,7 @@
       const friendInputEl = document.getElementById('friendInput');
       if (friendInputEl) friendInputEl.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') addFriendFromInput(); });
       const driveTogetherBtnEl = document.getElementById('driveTogetherBtn');
-      if (driveTogetherBtnEl) driveTogetherBtnEl.addEventListener('click', function () { initAudio(); setConvoy(!convoyOn); });
+      if (driveTogetherBtnEl) driveTogetherBtnEl.addEventListener('click', function () { initAudio(); if (twoPlayerOn) setTwoPlayer(false); else setTwoPlayer(true); });
       const phoneBackBtnEl = document.getElementById('phoneBackBtn');
       if (phoneBackBtnEl) phoneBackBtnEl.addEventListener('click', closeFriendsView);
       renderFriends();
@@ -3160,12 +3161,22 @@
 
       // ---------- Input ----------
       const keys = {};
+      let twoPlayerOn = false;
+      let p2Car = null;
+      let p2Lane = 3;
+      let p2Speed = 0;
+      let p2RelZ = -8;
+      let p2Friend = null;
       function isGasDown() {
+        if (twoPlayerOn) return !!(keys['w'] || keys['W']);
         return !!(keys['w'] || keys['W'] || keys['ArrowUp']);
       }
       function isBrakeDown() {
+        if (twoPlayerOn) return !!(keys['s'] || keys['S']);
         return !!(keys['s'] || keys['S'] || keys['ArrowDown']);
       }
+      function isP2GasDown() { return !!(keys['ArrowUp']); }
+      function isP2BrakeDown() { return !!(keys['ArrowDown']); }
       function isReverseDown() {
         return !!(keys['r'] || keys['R']);
       }
@@ -3190,6 +3201,82 @@
         sidewalkParked = null;
         playerTargetX = gb.position.x - side * 2.2;
         showLevelToast('\u{1F3E2} Entering parking building...');
+      }
+
+      // ---------- Player 2 (friend plays together on the same keyboard) ----------
+      function moveLaneP2(dir) {
+        if (!twoPlayerOn || state !== 'playing' || walking) return;
+        const next = p2Lane + dir;
+        if (next < 0 || next >= LANE_X.length) return;
+        p2Lane = next;
+      }
+      function setTwoPlayer(on, silent, friend) {
+        if (on) {
+          const f = friend || friendsList[0] || null;
+          if (!f) { if (!silent) showLevelToast('👥 Add a friend first (phone → Friends)'); return; }
+          if (convoyOn) setConvoy(false, true);
+          if (p2Car) { scene.remove(p2Car); p2Car = null; }
+          p2Friend = f;
+          p2Car = makeBMWCar({ bodyColor: 0xc62828, isPlayer: false });
+          p2Car.rotation.set(0, Math.PI, 0);
+          const sp2 = makeNameSprite(f.name);
+          sp2.position.set(0, 2.3, 0);
+          p2Car.add(sp2);
+          p2Lane = playerLane >= LANE_X.length - 1 ? LANE_X.length - 2 : playerLane + 1;
+          p2RelZ = -8;
+          p2Speed = speed || 0;
+          p2Car.position.set(LANE_X[p2Lane], 0, player.position.z + p2RelZ);
+          scene.add(p2Car);
+          twoPlayerOn = true;
+          localStorage.setItem('bmwTwoPlayer', '1');
+          localStorage.setItem('bmwP2FriendId', f.id);
+          if (!silent) showLevelToast('👥 ' + f.name + ' joined as Player 2! P2: Arrow keys');
+        } else {
+          twoPlayerOn = false;
+          if (p2Car) { scene.remove(p2Car); p2Car = null; }
+          p2Friend = null;
+          localStorage.removeItem('bmwTwoPlayer');
+          localStorage.removeItem('bmwP2FriendId');
+          if (!silent) showLevelToast('Player 2 left');
+        }
+        const b = document.getElementById('driveTogetherBtn');
+        if (b) b.innerHTML = twoPlayerOn ? '■ Stop 2-player' : (convoyOn ? '■ Stop driving together' : '&#9654; Drive together');
+      }
+      function updateTwoPlayer(dt) {
+        if (!twoPlayerOn || !p2Car || !player) return;
+        if (state === 'playing' && !walking) {
+          const tun2 = getTuning();
+          if (isP2BrakeDown()) {
+            p2Speed = Math.max(0, p2Speed - tun2.brakePower * tun2.brakeResponse * 0.5 * dt);
+          } else if (isP2GasDown()) {
+            p2Speed += (8 + (tun2.maxSpeed - p2Speed) * 0.02) * tun2.accel * dt * 2.2;
+          } else {
+            const cruise2 = Math.min(tun2.maxSpeed, 18 + distance * 0.0008);
+            p2Speed += (cruise2 - p2Speed) * Math.min(1, dt * 1.5);
+          }
+          p2Speed = Math.max(0, Math.min(p2Speed, tun2.maxSpeed));
+          p2RelZ += (p2Speed - speed) * dt;
+          if (p2RelZ < -55) p2RelZ = 28;
+          if (p2RelZ > 34) p2RelZ = -46;
+          if (Math.abs(p2Car.position.x - player.position.x) < 1.4 && Math.abs(p2RelZ) < 3) {
+            p2RelZ = 4.5;
+            showLevelToast('💥 Bump! Careful, ' + (p2Friend ? p2Friend.name : 'friend'));
+          }
+          for (const e of enemies) {
+            if (Math.abs(e.position.x - p2Car.position.x) < 1.4 && Math.abs(e.position.z - (player.position.z + p2RelZ)) < 3) { p2RelZ += 5; break; }
+          }
+        }
+        const tx2 = LANE_X[p2Lane];
+        const dx2 = tx2 - p2Car.position.x;
+        p2Car.position.x += dx2 * Math.min(1, dt * getTuning().handling);
+        p2Car.position.z = player.position.z + p2RelZ;
+        p2Car.position.y = Math.sin(performance.now() * 0.01) * 0.015;
+        p2Car.rotation.z = Math.max(-0.18, Math.min(0.18, dx2 * 0.08));
+        p2Car.rotation.y = Math.PI - p2Car.rotation.z * 0.35;
+      }
+      if (localStorage.getItem('bmwTwoPlayer') === '1') {
+        const savedFriend = friendsList.find(function (f) { return f.id === localStorage.getItem('bmwP2FriendId'); });
+        if (savedFriend) setTwoPlayer(true, true, savedFriend);
       }
 
       // Z / X: latch the left / right indicator for a few seconds (steering also signals)
@@ -3221,6 +3308,7 @@
         playerTargetX = LANE_X[2];
         player.position.set(LANE_X[2], 0, 3.5);
         player.rotation.set(0, Math.PI, 0);
+        if (twoPlayerOn && p2Car) { p2Lane = 3; p2Speed = 0; p2RelZ = -8; p2Car.position.set(LANE_X[p2Lane], 0, player.position.z - 8); p2Car.rotation.set(0, Math.PI, 0); }
         playerTilt = 0;
         shakeTime = 0;
         shakeMag = 0;
@@ -3548,6 +3636,7 @@
         // Engine sound always updates smoothly
         updateEngineSound(dt);
         updateFriendConvoy(dt);
+        updateTwoPlayer(dt);
 
         if (state !== 'playing') {
           if (state === 'over') {
@@ -4021,6 +4110,12 @@
           return;
         }
 
+        if (e.key === 'f' || e.key === 'F') {
+          if (twoPlayerOn) setTwoPlayer(false);
+          else setTwoPlayer(true);
+          return;
+        }
+
         if (e.key === 'm' || e.key === 'M') {
           togglePhone();
           return;
@@ -4082,8 +4177,15 @@
         }
 
         if (state === 'playing') {
-          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLane(-1);
-          if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveLane(1);
+          if (twoPlayerOn) {
+            if (e.key === 'a' || e.key === 'A') moveLane(-1);
+            if (e.key === 'd' || e.key === 'D') moveLane(1);
+            if (e.key === 'ArrowLeft') moveLaneP2(-1);
+            if (e.key === 'ArrowRight') moveLaneP2(1);
+          } else {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLane(-1);
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveLane(1);
+          }
         }
       });
 
@@ -4147,7 +4249,7 @@
 
       bindHoldButton(btnLeft, () => { initAudio(); if (state === 'start') startGame(); if (state === 'over') startGame(); if (state === 'paused') { resumeGame(); return; } moveLane(-1); }, () => {});
       bindHoldButton(btnRight, () => { initAudio(); if (state === 'start') startGame(); if (state === 'over') startGame(); if (state === 'paused') { resumeGame(); return; } moveLane(1); }, () => {});
-      bindHoldButton(btnGas, () => { initAudio(); keys['w'] = true; keys['ArrowUp'] = true; if (state === 'start') startGame(); }, () => { keys['w'] = false; keys['ArrowUp'] = false; });
+      bindHoldButton(btnGas, () => { initAudio(); keys['w'] = true; keys['ArrowUp'] = !twoPlayerOn; if (state === 'start') startGame(); }, () => { keys['w'] = false; keys['ArrowUp'] = false; });
       bindHoldButton(btnBrake, () => { initAudio(); keys['s'] = true; keys['ArrowDown'] = true; if (state === 'start') startGame(); }, () => { keys['s'] = false; keys['ArrowDown'] = false; });
       if (btnReverse) bindHoldButton(btnReverse, () => { initAudio(); keys['r'] = true; keys['R'] = true; if (state === 'start') startGame(); }, () => { keys['r'] = false; keys['R'] = false; });
 
