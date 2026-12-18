@@ -2566,16 +2566,12 @@
       if (!playerID) { playerID = 'BMW-' + Math.floor(100000 + Math.random() * 900000); localStorage.setItem('bmwPlayerID', playerID); }
       if (hudPlayerIdEl) hudPlayerIdEl.textContent = '🆔 ' + playerID;
       if (landingPlayerIdEl) landingPlayerIdEl.textContent = playerID;
-      const DEFAULT_FRIENDS = [
-        { name: 'Alex', id: 'BMW-100001' },
-        { name: 'Sara', id: 'BMW-100002' },
-        { name: 'Omar', id: 'BMW-100003' }
-      ];
+      const DEFAULT_FRIENDS = [];
       let friendsList = [];
       try {
         const rawFriends = JSON.parse(localStorage.getItem('bmwFriends') || 'null');
-        friendsList = (Array.isArray(rawFriends) && rawFriends.length) ? rawFriends : DEFAULT_FRIENDS.slice();
-      } catch (e) { friendsList = DEFAULT_FRIENDS.slice(); }
+        friendsList = Array.isArray(rawFriends) ? rawFriends.filter(function (f) { return ['BMW-100001', 'BMW-100002', 'BMW-100003'].indexOf(f.id) === -1; }) : [];
+      } catch (e) { friendsList = []; }
       function saveFriends() { localStorage.setItem('bmwFriends', JSON.stringify(friendsList)); }
       let convoyOn = localStorage.getItem('bmwConvoyOn') === '1';
       let convoyCars = [];
@@ -2612,7 +2608,7 @@
             sprite.position.set(0, 2.3, 0);
             car.add(sprite);
             scene.add(car);
-            convoyCars.push({ group: car, offsetLane: (i === 1 ? 1 : -1), offsetZ: (i === 0 ? -6 : (i === 1 ? 5 : -12)) });
+            convoyCars.push({ group: car, offsetLane: (i === 1 ? 1 : -1), offsetZ: (i === 0 ? -6 : (i === 1 ? 5 : -12)), relZ: (i === 0 ? -6 : (i === 1 ? 5 : -12)), pace: 19 + i * 2.5 });
           });
           updateFriendConvoy(0.016);
           if (!silent) showLevelToast('👥 Driving together with ' + picks.map(function (f) { return f.name; }).join(', '));
@@ -2626,7 +2622,16 @@
           const targetLane = Math.max(0, Math.min(LANE_X.length - 1, playerLane + c.offsetLane));
           const tx = LANE_X[targetLane];
           c.group.position.x += (tx - c.group.position.x) * Math.min(1, dt * 3.5);
-          c.group.position.z = player.position.z + c.offsetZ;
+          if (state === 'playing') {
+            // Friends keep driving with their own pace: they do NOT stop when you stop.
+            // relZ drifts forward at (their pace - your road speed), gently reforms when you are moving,
+            // and loops from ahead back to behind you so they keep passing by.
+            c.relZ += (c.pace - speed) * dt;
+            if (speed > 5) c.relZ += (c.offsetZ - c.relZ) * Math.min(1, dt * 0.7);
+            if (c.relZ < -55) c.relZ = 28;
+            if (c.relZ > 34) c.relZ = -46;
+          }
+          c.group.position.z = player.position.z + c.relZ;
           c.group.position.y = Math.sin(performance.now() * 0.01 + c.offsetZ) * 0.015;
           c.group.rotation.y = Math.PI;
         });
@@ -2634,7 +2639,16 @@
       function renderFriends() {
         const listEl = document.getElementById('friendsList');
         if (!listEl) return;
+        const meCard = document.getElementById('phonePlayerId');
+        if (meCard) meCard.textContent = playerID;
         listEl.innerHTML = '';
+        if (!friendsList.length) {
+          const emptyRow = document.createElement('div');
+          emptyRow.style.cssText = 'color:#9aa6c3;font-size:12px;padding:6px 2px;';
+          emptyRow.textContent = 'No friends yet - add one above by name or ID!';
+          listEl.appendChild(emptyRow);
+          return;
+        }
         friendsList.forEach(function (f, idx) {
           const row = document.createElement('div');
           row.className = 'friend-row';
