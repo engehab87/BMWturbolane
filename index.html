@@ -712,6 +712,26 @@
         <div style="margin-top:8px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,216,61,0.35); background:rgba(0,0,0,0.25); font-size:12px; color:#d6deef;">
           &#128179; Your ID: <strong id="landingPlayerId" style="color:#ffd83d;">BMW-000000</strong>
         </div>
+        <div id="accountBox" style="margin-top:10px; padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.28); text-align:left;">
+          <div id="accountForm">
+            <div style="font-weight:800;color:#fff;font-size:13px;margin-bottom:8px;">&#128100; Personal Account <span style="color:#8fa0bf;font-weight:400;">(saves everything)</span></div>
+            <input id="accountNameInput" placeholder="Your name" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.4);color:#fff;margin-bottom:6px;font-family:inherit;">
+            <input id="accountPassInput" type="password" placeholder="Password" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.4);color:#fff;margin-bottom:8px;font-family:inherit;">
+            <div style="display:flex;gap:6px;">
+              <button id="accountLoginBtn" class="upgrade-btn" style="flex:1;">Login</button>
+              <button id="accountCreateBtn" class="upgrade-btn" style="flex:1;">Create Account</button>
+            </div>
+            <div id="accountMsg" style="color:#ffb35c;font-size:11px;min-height:14px;margin-top:6px;"></div>
+          </div>
+          <div id="accountLogged" style="display:none;">
+            <div style="color:#fff;font-size:13px;">&#128100; Logged in as <strong id="accountNameDisplay" style="color:#ffd83d;"></strong></div>
+            <div style="color:#9eeaff;font-size:11px;margin:3px 0 8px;">&#128179; <span id="accountIdDisplay"></span> · progress auto-saves</div>
+            <div style="display:flex;gap:6px;">
+              <button id="accountLogoutBtn" class="upgrade-btn" style="flex:1;">Logout</button>
+              <button id="accountDeleteBtn" class="upgrade-btn" style="flex:1;">Delete</button>
+            </div>
+          </div>
+        </div>
         <div class="side-menu">
           <button class="side-btn" id="menuGarageBtn"><span class="ico">&#128663;</span> Garage</button>
           <button class="side-btn" id="menuUpgradeBtn"><span class="ico">&#128295;</span> Upgrade</button>
@@ -2715,6 +2735,103 @@
       if (phoneBackBtnEl) phoneBackBtnEl.addEventListener('click', closeFriendsView);
       renderFriends();
       if (convoyOn) setConvoy(true, true);
+
+      // ---------- Personal accounts (each account saves everything separately on this device) ----------
+      const SAVE_KEYS = ['bmwCash', 'bmwUpEngine', 'bmwUpBrakes', 'bmwUpHandling', 'bmwOwnedCars', 'bmwSelectedCar', 'bmwLevel', 'bmwBestLevel', 'bmwTurboLane3dBest', 'bmwPlayerID', 'bmwFriends', 'bmwConvoyOn'];
+      function loadAccounts() { try { const a = JSON.parse(localStorage.getItem('bmwAccounts') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+      function saveAccounts(a) { localStorage.setItem('bmwAccounts', JSON.stringify(a)); }
+      function loadAccountData() { try { return JSON.parse(localStorage.getItem('bmwAccountData') || '{}'); } catch (e) { return {}; } }
+      function saveAccountData(d) { localStorage.setItem('bmwAccountData', JSON.stringify(d)); }
+      function snapshotGlobals() { const o = {}; SAVE_KEYS.forEach(function (k) { const v = localStorage.getItem(k); if (v !== null) o[k] = v; }); return o; }
+      function applySlot(slot) { SAVE_KEYS.forEach(function (k) { if (slot && slot[k] !== undefined) localStorage.setItem(k, slot[k]); else localStorage.removeItem(k); }); }
+      function getActiveAccount() { return localStorage.getItem('bmwActiveAccount') || ''; }
+      function hashPass(name, pw) { let h = 5381; const s = name.toLowerCase() + ':' + pw; for (let i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; } return h.toString(36); }
+      function refreshAccountUI() {
+        const active = getActiveAccount();
+        const form = document.getElementById('accountForm');
+        const logged = document.getElementById('accountLogged');
+        if (form) form.style.display = active ? 'none' : 'block';
+        if (logged) logged.style.display = active ? 'block' : 'none';
+        if (active) {
+          const nm = document.getElementById('accountNameDisplay');
+          if (nm) nm.textContent = active;
+          const idEl = document.getElementById('accountIdDisplay');
+          if (idEl) idEl.textContent = localStorage.getItem('bmwPlayerID') || 'BMW-000000';
+        }
+      }
+      function accountMsg(text) { const m = document.getElementById('accountMsg'); if (m) m.textContent = text; }
+      function switchToAccount(name) {
+        const data = loadAccountData();
+        const prev = getActiveAccount();
+        data[prev || '__guest'] = snapshotGlobals();
+        saveAccountData(data);
+        localStorage.setItem('bmwActiveAccount', name);
+        applySlot(data[name] || {});
+        location.reload();
+      }
+      function logoutAccount() {
+        const data = loadAccountData();
+        const prev = getActiveAccount();
+        if (prev) data[prev] = snapshotGlobals();
+        saveAccountData(data);
+        localStorage.removeItem('bmwActiveAccount');
+        applySlot(data['__guest'] || {});
+        location.reload();
+      }
+      function createAccount() {
+        const nameEl = document.getElementById('accountNameInput');
+        const passEl = document.getElementById('accountPassInput');
+        const name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+        const pw = passEl && passEl.value ? passEl.value : '';
+        if (!/^[A-Za-z0-9_]{2,16}$/.test(name)) { accountMsg('Name: 2-16 letters/numbers'); return; }
+        if (pw.length < 3) { accountMsg('Password: at least 3 characters'); return; }
+        const accounts = loadAccounts();
+        if (accounts.some(function (a) { return a.name.toLowerCase() === name.toLowerCase(); })) { accountMsg('That account already exists - Login'); return; }
+        accounts.push({ name: name, pass: hashPass(name, pw) });
+        saveAccounts(accounts);
+        const data = loadAccountData();
+        const snapNow = snapshotGlobals();
+        data[name] = snapNow;
+        data['__guest'] = snapNow;
+        saveAccountData(data);
+        localStorage.setItem('bmwActiveAccount', name);
+        location.reload();
+      }
+      function loginAccount() {
+        const nameEl = document.getElementById('accountNameInput');
+        const passEl = document.getElementById('accountPassInput');
+        const name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+        const pw = passEl && passEl.value ? passEl.value : '';
+        const acc = loadAccounts().find(function (a) { return a.name.toLowerCase() === name.toLowerCase(); });
+        if (!acc) { accountMsg('No such account - Create one first'); return; }
+        if (acc.pass !== hashPass(acc.name, pw)) { accountMsg('Wrong password'); return; }
+        switchToAccount(acc.name);
+      }
+      function deleteAccount() {
+        const active = getActiveAccount();
+        if (!active) return;
+        if (!window.confirm('Delete account "' + active + '" and all its saved progress?')) return;
+        saveAccounts(loadAccounts().filter(function (a) { return a.name !== active; }));
+        const data = loadAccountData();
+        delete data[active];
+        saveAccountData(data);
+        localStorage.removeItem('bmwActiveAccount');
+        applySlot(data['__guest'] || {});
+        location.reload();
+      }
+      const accountLoginBtnEl = document.getElementById('accountLoginBtn');
+      if (accountLoginBtnEl) accountLoginBtnEl.addEventListener('click', loginAccount);
+      const accountCreateBtnEl = document.getElementById('accountCreateBtn');
+      if (accountCreateBtnEl) accountCreateBtnEl.addEventListener('click', createAccount);
+      const accountLogoutBtnEl = document.getElementById('accountLogoutBtn');
+      if (accountLogoutBtnEl) accountLogoutBtnEl.addEventListener('click', logoutAccount);
+      const accountDeleteBtnEl = document.getElementById('accountDeleteBtn');
+      if (accountDeleteBtnEl) accountDeleteBtnEl.addEventListener('click', deleteAccount);
+      ['accountNameInput', 'accountPassInput'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') loginAccount(); });
+      });
+      refreshAccountUI();
 
       let cash = Number(localStorage.getItem('bmwCash') || 0);
       let upgrades = {
