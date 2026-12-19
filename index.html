@@ -693,6 +693,8 @@
     </div>
   </div>
 
+  <canvas id="minimap" width="110" height="170" style="position:fixed;left:14px;top:104px;width:110px;height:170px;z-index:10;border-radius:14px;border:1px solid rgba(125,215,255,0.45);background:#081226;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,0.45);"></canvas>
+
   <div class="cam-control">
     <button class="cam-btn" id="camBtn" aria-label="Change camera view">CAM</button>
     <span class="cam-mode-name" id="camModeName">Chase</span>
@@ -940,6 +942,14 @@
     </div>
   </div>
 
+  <div id="bigMapEl" style="display:none;position:fixed;inset:0;background:rgba(3,6,16,0.85);z-index:44;align-items:center;justify-content:center;">
+    <div style="text-align:center;">
+      <canvas id="bigMapCanvas" width="300" height="440" style="border-radius:18px;border:2px solid rgba(125,215,255,0.6);background:#081226;max-width:92vw;height:auto;"></canvas>
+      <div style="color:#9eeaff;font-size:12px;margin-top:8px;">🏠 HOME · 🅿 PARKING · 💛 GOLD spot · 🔴 traffic · 🟣 friends · 🔺 You</div>
+      <button id="bigMapCloseBtn" class="upgrade-btn" style="margin-top:10px;padding:10px 22px;">Close map</button>
+    </div>
+  </div>
+
   <div class="corner-note">W/Up = gas &nbsp;|&nbsp; S/Down = brake &nbsp;|&nbsp; R = reverse &nbsp;|&nbsp; A/D or arrows = steer &nbsp;|&nbsp; Z/X = left/right signal &nbsp;|&nbsp; T = park in building &nbsp;|&nbsp; F = 2-player &nbsp;|&nbsp; H = horn &nbsp;|&nbsp; C = camera &nbsp;|&nbsp; Q = lights &nbsp;|&nbsp; Y = get out / walk &nbsp;|&nbsp; M = phone &nbsp;|&nbsp; E = enter house/garage &nbsp;|&nbsp; park on sidewalk: stop in outer lane by a bay (gold +$150)</div>
 
   <script src="three.min.js"></script>
@@ -1041,6 +1051,7 @@
           else if (act === 'map') {
             let bestDz = 1e9;
             parkingBuildings.forEach(function (g) { const dz = Math.abs(g.position.z - player.position.z); if (dz < bestDz) bestDz = dz; });
+            openBigMap();
             showLevelToast('🗺 Nearest parking building: ' + Math.round(bestDz) + 'm away');
           }
           else if (act === 'garage') showLevelToast('🔧 Your garage is with your house on the right (MY GARAGE sign) - press T by it to park inside');
@@ -2638,7 +2649,7 @@
             sprite.position.set(0, 2.3, 0);
             car.add(sprite);
             scene.add(car);
-            convoyCars.push({ group: car, offsetLane: (i === 1 ? 1 : -1), offsetZ: (i === 0 ? -6 : (i === 1 ? 5 : -12)), relZ: (i === 0 ? -6 : (i === 1 ? 5 : -12)), pace: 19 + i * 2.5 });
+            convoyCars.push({ group: car, offsetLane: (i === 1 ? 1 : -1), offsetZ: (i === 0 ? -6 : (i === 1 ? 5 : -12)), relZ: (i === 0 ? -6 : (i === 1 ? 5 : -12)), pace: 19 + i * 2.5, name: f.name });
           });
           updateFriendConvoy(0.016);
           if (!silent) showLevelToast('👥 Driving together with ' + picks.map(function (f) { return f.name; }).join(', '));
@@ -2666,6 +2677,102 @@
           c.group.rotation.y = Math.PI;
         });
       }
+      // ---------- Real town map (minimap HUD + big map from the phone) ----------
+      const miniCtx = document.getElementById('minimap') ? document.getElementById('minimap').getContext('2d') : null;
+      const bigCtx = document.getElementById('bigMapCanvas') ? document.getElementById('bigMapCanvas').getContext('2d') : null;
+      let bigMapOpen = false;
+      function openBigMap() {
+        const el = document.getElementById('bigMapEl');
+        bigMapOpen = true;
+        if (el) el.style.display = 'flex';
+        if (phoneOpen) togglePhone();
+      }
+      function closeBigMap() {
+        const el = document.getElementById('bigMapEl');
+        bigMapOpen = false;
+        if (el) el.style.display = 'none';
+      }
+      const bigMapCloseBtnEl = document.getElementById('bigMapCloseBtn');
+      if (bigMapCloseBtnEl) bigMapCloseBtnEl.addEventListener('click', closeBigMap);
+      function drawMap(ctx, W, H, big) {
+        if (!ctx || !player) return;
+        const scaleY = H / 115;
+        function xFor(wx) { return W / 2 + wx * (W * 0.16 / 6.8); }
+        function yFor(wz) { return H * 0.8 - (player.position.z - wz) * scaleY; }
+        ctx.clearRect(0, 0, W, H);
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#12203d');
+        grad.addColorStop(1, '#070d1d');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#1d2b47';
+        ctx.fillRect(xFor(-10.2), 0, xFor(10.2) - xFor(-10.2), H);
+        ctx.fillStyle = '#2c3542';
+        ctx.fillRect(xFor(-6.8), 0, xFor(6.8) - xFor(-6.8), H);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        const dashOff = (distance / 10) % 18;
+        for (let ly = -dashOff; ly < H; ly += 18) {
+          ctx.fillRect(xFor(-3.2) - 1, ly, 2, 9);
+          ctx.fillRect(xFor(3.2) - 1, ly, 2, 9);
+        }
+        function dot(wx, wz, color, r) {
+          const y = yFor(wz);
+          if (y < -8 || y > H + 8) return;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(xFor(wx), y, r, 0, 7);
+          ctx.fill();
+        }
+        function mapLabel(text, wx, wz, color) {
+          if (!big) return;
+          const y = yFor(wz);
+          if (y < -8 || y > H + 8) return;
+          ctx.fillStyle = color;
+          ctx.font = 'bold 11px Arial, sans-serif';
+          ctx.textAlign = wx < 0 ? 'left' : 'right';
+          ctx.fillText(text, xFor(wx) + (wx < 0 ? -12 : 12), y + 4);
+        }
+        trafficLights.forEach(function (tl) { dot(tl.position.x, tl.position.z, '#37e0ff', big ? 4 : 3); });
+        parkingSpots.forEach(function (sp) {
+          if (sp.userData.bonus) {
+            dot(sp.position.x, sp.position.z, '#ffc21c', big ? 5 : 4);
+            mapLabel('GOLD', sp.position.x, sp.position.z, '#ffc21c');
+          } else {
+            dot(sp.position.x, sp.position.z, 'rgba(255,255,255,0.75)', big ? 3 : 2);
+          }
+        });
+        parkingBuildings.forEach(function (g) {
+          const isPersonal = (g === personalPropertyGroup);
+          dot(g.position.x, g.position.z, isPersonal ? '#7dffb2' : '#4da3ff', big ? 6 : 4);
+          mapLabel(isPersonal ? '🏠 HOME' : 'PARKING', g.position.x, g.position.z, isPersonal ? '#7dffb2' : '#4da3ff');
+        });
+        enemies.forEach(function (e) { dot(e.position.x, e.position.z, '#ff5f5f', big ? 3 : 2); });
+        convoyCars.forEach(function (c) {
+          dot(c.group.position.x, c.group.position.z, '#c9a7ff', big ? 4 : 3);
+          mapLabel(c.name || 'Friend', c.group.position.x, c.group.position.z, '#c9a7ff');
+        });
+        if (p2Car) {
+          dot(p2Car.position.x, p2Car.position.z, '#ff2d55', big ? 5 : 4);
+          mapLabel(p2Friend ? p2Friend.name : 'P2', p2Car.position.x, p2Car.position.z, '#ff8fa5');
+        }
+        const px = xFor(player.position.x);
+        const py = yFor(player.position.z);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(px, py - (big ? 10 : 8));
+        ctx.lineTo(px - (big ? 8 : 6), py + (big ? 8 : 6));
+        ctx.lineTo(px + (big ? 8 : 6), py + (big ? 8 : 6));
+        ctx.closePath();
+        ctx.fill();
+        if (big) {
+          ctx.fillStyle = '#9eeaff';
+          ctx.font = 'bold 12px Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('YOU', px, py + 20);
+          // (legend is shown under the canvas in HTML)
+        }
+      }
+
       function renderFriends() {
         const listEl = document.getElementById('friendsList');
         if (!listEl) return;
@@ -4185,6 +4292,8 @@
         }
 
         renderer.render(scene, camera);
+        drawMap(miniCtx, 110, 170, false);
+        if (bigMapOpen) drawMap(bigCtx, 300, 440, true);
       }
 
       // ---------- Loop ----------
@@ -4233,7 +4342,8 @@
         }
 
         if (e.key === 'm' || e.key === 'M') {
-          togglePhone();
+          if (bigMapOpen) closeBigMap();
+          else togglePhone();
           return;
         }
 
