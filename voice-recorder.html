@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voice Lab — Mic Recorder</title>
+<style>
+  :root {
+    --bg: #070a12;
+    --panel: rgba(18, 23, 36, 0.86);
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #eef3ff;
+    --muted: #93a0bd;
+    --accent: #4dd4ff;
+    --rec: #ff5c8a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 500px at 10% -8%, rgba(77, 212, 255, 0.16), transparent 60%),
+      radial-gradient(800px 500px at 92% 0%, rgba(255, 92, 138, 0.13), transparent 60%),
+      var(--bg);
+  }
+  .app { max-width: 1000px; margin: 0 auto; padding: 20px 18px 32px; }
+
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 22px; color: #07101a;
+    background: linear-gradient(135deg, var(--accent), #9b8cff 55%, var(--rec));
+    box-shadow: 0 0 24px rgba(77, 212, 255, 0.35);
+  }
+  .brand h1 { margin: 0; font-size: 22px; letter-spacing: 3px; }
+  .brand p { margin: 2px 0 0; font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+
+  .status {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(255,255,255,0.05);
+    font-size: 11px; font-weight: 800; letter-spacing: 1.6px;
+  }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .status.ready::before { background: #61d69a; box-shadow: 0 0 10px #61d69a; }
+  .status.recording { color: #ffd9e4; border-color: rgba(255,92,138,0.5); background: rgba(255,92,138,0.12); }
+  .status.recording::before { background: var(--rec); box-shadow: 0 0 12px var(--rec); animation: pulse 1s infinite; }
+  .status.paused { color: #ffe9b8; border-color: rgba(255,193,94,0.45); background: rgba(255,193,94,0.1); }
+  .status.paused::before { background: #ffc15e; box-shadow: 0 0 10px #ffc15e; }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+
+  .panel {
+    margin-top: 16px; padding: 14px 16px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 14px;
+  }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .group + .group { margin-top: 12px; }
+  .group > label { font-size: 10px; letter-spacing: 1.3px; color: var(--muted); text-transform: uppercase; min-width: 132px; }
+  .group label span { color: var(--accent); font-weight: 800; }
+  select, input[type="range"] { accent-color: var(--accent); }
+  select {
+    background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; outline: none; max-width: 260px;
+  }
+  select option { background: #121724; }
+  input[type="range"] { width: 220px; cursor: pointer; }
+
+  .btn {
+    border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--text);
+    padding: 9px 16px; border-radius: 9px; font-size: 12px; font-weight: 800;
+    letter-spacing: 0.6px; cursor: pointer; transition: 0.15s; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.25); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn.rec { background: linear-gradient(135deg, var(--rec), #ff9a5c); color: #1a0710; border-color: transparent; min-width: 130px; box-shadow: 0 0 18px rgba(255,92,138,0.3); }
+  .btn.rec.active { background: rgba(255,92,138,0.18); color: #ffd9e4; border-color: rgba(255,92,138,0.6); box-shadow: none; }
+  .btn.tiny { padding: 6px 9px; font-size: 10px; }
+
+  .record-panel { margin-top: 16px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .time-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .time { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+  .hint { font-size: 11px; color: var(--muted); }
+  canvas { width: 100%; height: 190px; display: block; border-radius: 10px; border: 1px solid rgba(255,255,255,0.07); background: #0b1020; }
+  .meter { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; margin: 10px 0 14px; }
+  .meter > div { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, #61d69a, #4dd4ff 55%, var(--rec)); transition: width 0.06s linear; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .panel h2 { margin: 0 0 12px; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--muted); }
+  #playerPanel { display: none; }
+  #player { width: 100%; height: 40px; margin-bottom: 8px; }
+  .player-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .take-info { font-size: 12px; color: var(--muted); margin-right: auto; }
+  .take-info b { color: var(--text); }
+
+  .take {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px;
+    border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; margin-bottom: 6px;
+    background: rgba(255,255,255,0.02);
+  }
+  .take.current { border-color: rgba(77,212,255,0.45); background: rgba(77,212,255,0.07); }
+  .take .name { font-weight: 800; font-size: 12px; min-width: 62px; }
+  .take .dur { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: auto; }
+  .empty { font-size: 12px; color: var(--muted); }
+
+  .footer { margin-top: 16px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.9; }
+  kbd { background: rgba(255,255,255,0.08); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 10px; color: var(--text); }
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    background: rgba(10,14,24,0.96); border: 1px solid rgba(77,212,255,0.5); color: var(--text);
+    padding: 10px 18px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: 0.25s; z-index: 20; max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 620px) {
+    .group > label { min-width: 100%; }
+    input[type="range"] { width: 100%; }
+    .time { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🎙</div>
+      <div><h1>VOICE LAB</h1><p>mic recorder</p></div>
+    </div>
+    <div id="status" class="status ready">READY</div>
+  </header>
+
+  <section class="panel">
+    <div class="group">
+      <label for="device">Input device</label>
+      <select id="device"><option value="">Default microphone</option></select>
+      <button id="refreshDevices" class="btn tiny">↻ REFRESH</button>
+    </div>
+    <div class="group">
+      <label for="mode">Mode</label>
+      <select id="mode">
+        <option value="voice">Voice (noise cleanup)</option>
+        <option value="music">Music / raw (no cleanup)</option>
+      </select>
+      <label for="gain" style="min-width:auto">Gain <span id="gainVal">100%</span></label>
+      <input id="gain" type="range" min="0" max="200" value="100" />
+    </div>
+  </section>
+
+  <section class="record-panel">
+    <div class="time-row">
+      <div id="time" class="time">00:00.0</div>
+      <div class="hint">Recording stays on your device — nothing is uploaded.</div>
+    </div>
+    <canvas id="scope" width="960" height="190"></canvas>
+    <div class="meter"><div id="meterFill"></div></div>
+    <div class="actions">
+      <button id="recBtn" class="btn rec">● RECORD</button>
+      <button id="pauseBtn" class="btn" disabled>❚❚ PAUSE</button>
+      <button id="stopBtn" class="btn" disabled>■ STOP</button>
+    </div>
+  </section>
+
+  <section id="playerPanel" class="panel">
+    <h2>Latest take</h2>
+    <audio id="player" controls></audio>
+    <div class="player-actions">
+      <div id="takeInfo" class="take-info"></div>
+      <button id="dlWav" class="btn tiny">⬇ WAV</button>
+      <button id="dlWebm" class="btn tiny">⬇ ORIGINAL</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Takes</h2>
+    <div id="takes"><div class="empty">No takes yet. Press Record to capture your microphone.</div></div>
+  </section>
+
+  <div class="footer">
+    <kbd>R</kbd> start / stop recording &nbsp;·&nbsp; <kbd>Space</kbd> play / pause the loaded take<br>
+    Microphone access needs permission. Use Chrome or Edge; if your browser blocks file pages, open this file through a local web server.
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+let stream = null, ctx = null, sourceNode = null, gainNode = null, analyser = null, streamDest = null;
+let recorder = null, chunks = [], mimeType = '';
+let state = 'idle', accumulated = 0, segmentStart = 0, pendingDuration = 0;
+let timerId = null, rafId = null, history = [];
+let takes = [], takeCount = 0, currentTake = null;
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function formatTime(ms) {
+  const tenths = Math.max(0, Math.floor(ms / 100));
+  const m = Math.floor(tenths / 600);
+  const s = Math.floor((tenths % 600) / 10);
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + (tenths % 10);
+}
+
+function currentTime() {
+  return accumulated + (state === 'recording' ? performance.now() - segmentStart : 0);
+}
+
+function setState(next) {
+  state = next;
+  const labels = { idle: 'READY', recording: 'RECORDING', paused: 'PAUSED' };
+  const status = $('status');
+  status.textContent = labels[next];
+  status.className = 'status ' + next;
+  $('recBtn').disabled = next !== 'idle';
+  $('recBtn').classList.toggle('active', next !== 'idle');
+  $('pauseBtn').disabled = next === 'idle';
+  $('stopBtn').disabled = next === 'idle';
+  $('pauseBtn').textContent = next === 'paused' ? '▶ RESUME' : '❚❚ PAUSE';
+}
+
+/* ---------- Devices and audio graph ---------- */
+async function refreshDevices() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const mics = devices.filter(d => d.kind === 'audioinput');
+    const select = $('device');
+    const previous = select.value;
+    select.innerHTML = '<option value="">Default microphone</option>';
+    mics.forEach((d, i) => {
+      const opt = document.createElement('option');
+      opt.value = d.deviceId;
+      opt.textContent = d.label || ('Microphone ' + (i + 1));
+      select.appendChild(opt);
+    });
+    if (Array.from(select.options).some(o => o.value === previous)) select.value = previous;
+  } catch (e) { /* ignore enumeration errors */ }
+}
+
+async function ensureStream() {
+  if (stream) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('Microphone API unavailable — use Chrome/Edge over localhost or https');
+  }
+  const voice = $('mode').value === 'voice';
+  const audio = { echoCancellation: voice, noiseSuppression: voice, autoGainControl: false };
+  const deviceId = $('device').value;
+  if (deviceId) audio.deviceId = { exact: deviceId };
+  stream = await navigator.mediaDevices.getUserMedia({ audio });
+
+  const AC = window.AudioContext || window.webkitAudioContext;
+  ctx = new AC();
+  if (ctx.state === 'suspended') await ctx.resume();
+  sourceNode = ctx.createMediaStreamSource(stream);
+  gainNode = ctx.createGain();
+  gainNode.gain.value = Number($('gain').value) / 100;
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.4;
+  streamDest = ctx.createMediaStreamDestination();
+  sourceNode.connect(gainNode);
+  gainNode.connect(analyser);
+  analyser.connect(streamDest);
+
+  await refreshDevices();
+  startVisualizer();
+}
+
+function releaseStream() {
+  stopVisualizer();
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+  sourceNode = gainNode = analyser = streamDest = null;
+}
+
+/* ---------- Visualizer ---------- */
+function startVisualizer() {
+  if (!analyser || rafId) return;
+  const canvas = $('scope');
+  const g = canvas.getContext('2d');
+  const data = new Uint8Array(analyser.fftSize);
+  function frame() {
+    analyser.getByteTimeDomainData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) {
+      const v = (data[i] - 128) / 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / data.length);
+    drawScope(g, canvas, data, rms);
+    $('meterFill').style.width = Math.min(100, rms * 320) + '%';
+    rafId = requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+function drawScope(g, canvas, data, rms) {
+  const W = canvas.width, H = canvas.height;
+  g.fillStyle = '#0b1020';
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(255,255,255,0.055)';
+  g.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+
+  const mid = H * 0.36, amp = H * 0.3;
+  g.beginPath();
+  for (let i = 0; i < data.length; i++) {
+    const x = i / (data.length - 1) * W;
+    const y = mid + ((data[i] - 128) / 128) * amp;
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.strokeStyle = '#4dd4ff';
+  g.lineWidth = 2;
+  g.shadowBlur = 12;
+  g.shadowColor = '#4dd4ff';
+  g.stroke();
+  g.shadowBlur = 0;
+
+  history.push(rms);
+  if (history.length > W) history.shift();
+  const base = H - 8, maxH = H * 0.28;
+  for (let i = 0; i < history.length; i++) {
+    const h = Math.min(1, history[i] * 3) * maxH;
+    g.fillStyle = i > history.length - 40 ? '#ff5c8a' : 'rgba(155,140,255,0.75)';
+    g.fillRect(i, base - h, 1, h);
+  }
+}
+
+function stopVisualizer() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+  history = [];
+  $('meterFill').style.width = '0%';
+  const canvas = $('scope');
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#0b1020';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.strokeStyle = 'rgba(255,255,255,0.055)';
+  for (let x = 0; x < canvas.width; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, canvas.height); g.stroke(); }
+  for (let y = 0; y < canvas.height; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(canvas.width, y); g.stroke(); }
+}
+
+/* ---------- Recording ---------- */
+function pickMime() {
+  if (!window.MediaRecorder) return '';
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+  return candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+}
+
+async function startRecording() {
+  if (state !== 'idle') return;
+  if (!window.MediaRecorder) { toast('Your browser does not support MediaRecorder'); return; }
+  try {
+    await ensureStream();
+  } catch (err) {
+    toast('Mic unavailable: ' + (err.message || err.name));
+    return;
+  }
+  mimeType = pickMime();
+  const options = mimeType ? { mimeType, audioBitsPerSecond: 128000 } : undefined;
+  try {
+    recorder = new MediaRecorder(streamDest.stream, options);
+  } catch (e) {
+    recorder = new MediaRecorder(streamDest.stream);
+    mimeType = recorder.mimeType || '';
+  }
+  chunks = [];
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = onRecorded;
+  recorder.start(200);
+  accumulated = 0;
+  segmentStart = performance.now();
+  $('time').textContent = '00:00.0';
+  setState('recording');
+  clearInterval(timerId);
+  timerId = setInterval(() => { $('time').textContent = formatTime(currentTime()); }, 50);
+  toast('Recording from microphone…');
+}
+
+function pauseRecording() {
+  if (state === 'recording') {
+    accumulated += performance.now() - segmentStart;
+    recorder.pause();
+    setState('paused');
+    $('time').textContent = formatTime(accumulated);
+  } else if (state === 'paused') {
+    segmentStart = performance.now();
+    recorder.resume();
+    setState('recording');
+  }
+}
+
+function stopRecording() {
+  if (state !== 'recording' && state !== 'paused') return;
+  pendingDuration = currentTime();
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  clearInterval(timerId);
+  timerId = null;
+  setState('idle');
+}
+
+function onRecorded() {
+  const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
+  chunks = [];
+  const duration = pendingDuration;
+  releaseStream();
+  if (blob.size === 0) { toast('Nothing was recorded'); return; }
+  addTake(blob, duration, mimeType || 'audio/webm');
+  toast('Take saved — ready to play or download');
+}
+
+/* ---------- Takes ---------- */
+function addTake(blob, duration, type) {
+  const n = ++takeCount;
+  const take = {
+    id: n, name: 'Take ' + n, blob, type, duration,
+    url: URL.createObjectURL(blob), wavBlob: null, wavUrl: null
+  };
+  takes.unshift(take);
+  loadTake(take, false);
+  renderTakes();
+  convertToWav(take);
+}
+
+async function convertToWav(take) {
+  try {
+    const decoder = new AudioContext();
+    const buffer = await decoder.decodeAudioData(await take.blob.arrayBuffer());
+    take.wavBlob = encodeWav(buffer);
+    take.wavUrl = URL.createObjectURL(take.wavBlob);
+    await decoder.close();
+    if (currentTake === take) updatePlayerInfo();
+    renderTakes();
+  } catch (e) {
+    if (currentTake === take) updatePlayerInfo();
+    renderTakes();
+  }
+}
+
+function encodeWav(buffer) {
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const len = buffer.length;
+  const bytes = 44 + len * channels * 2;
+  const ab = new ArrayBuffer(bytes);
+  const view = new DataView(ab);
+  const write = (offset, str) => { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); };
+  write(0, 'RIFF'); view.setUint32(4, bytes - 8, true);
+  write(8, 'WAVE'); write(12, 'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, channels, true);
+  view.setUint32(24, buffer.sampleRate, true); view.setUint32(28, buffer.sampleRate * channels * 2, true);
+  view.setUint16(32, channels * 2, true); view.setUint16(34, 16, true);
+  write(36, 'data'); view.setUint32(40, len * channels * 2, true);
+  const data = [];
+  for (let c = 0; c < channels; c++) data.push(buffer.getChannelData(c));
+  let off = 44;
+  for (let i = 0; i < len; i++) {
+    for (let c = 0; c < channels; c++) {
+      const s = Math.max(-1, Math.min(1, data[c][i]));
+      view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      off += 2;
+    }
+  }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+
+function loadTake(take, autoplay) {
+  currentTake = take;
+  $('playerPanel').style.display = 'block';
+  $('player').src = take.url;
+  updatePlayerInfo();
+  renderTakes();
+  if (autoplay) $('player').play().catch(() => {});
+}
+
+function updatePlayerInfo() {
+  if (!currentTake) return;
+  const size = (currentTake.blob.size / 1024).toFixed(0) + ' KB';
+  $('takeInfo').innerHTML = '<b>' + currentTake.name + '</b> · ' + formatTime(currentTake.duration) +
+    ' · ' + size + ' · WAV ' + (currentTake.wavBlob ? 'ready' : 'converting…');
+  $('dlWav').disabled = !currentTake.wavBlob;
+}
+
+function renderTakes() {
+  const el = $('takes');
+  if (!takes.length) {
+    el.innerHTML = '<div class="empty">No takes yet. Press Record to capture your microphone.</div>';
+    return;
+  }
+  el.innerHTML = takes.map(t =>
+    '<div class="take' + (t === currentTake ? ' current' : '') + '" data-id="' + t.id + '">' +
+      '<span class="name">' + t.name + '</span>' +
+      '<span class="dur">' + formatTime(t.duration) + '</span>' +
+      '<button class="btn tiny" data-act="load">LOAD</button>' +
+      '<button class="btn tiny" data-act="play">▶ PLAY</button>' +
+      '<button class="btn tiny" data-act="wav"' + (t.wavBlob ? '' : ' disabled') + '>WAV</button>' +
+      '<button class="btn tiny" data-act="orig">ORIGINAL</button>' +
+      '<button class="btn tiny" data-act="del">✕</button>' +
+    '</div>'
+  ).join('');
+}
+
+function download(blob, filename) {
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function bindControls() {
+  $('recBtn').addEventListener('click', startRecording);
+  $('pauseBtn').addEventListener('click', pauseRecording);
+  $('stopBtn').addEventListener('click', stopRecording);
+  $('refreshDevices').addEventListener('click', () => refreshDevices().then(() => toast('Devices refreshed')));
+  $('gain').addEventListener('input', e => {
+    $('gainVal').textContent = e.target.value + '%';
+    if (gainNode && ctx) gainNode.gain.setTargetAtTime(Number(e.target.value) / 100, ctx.currentTime, 0.01);
+  });
+  $('mode').addEventListener('change', () => {
+    if (state === 'idle') { releaseStream(); toast('Mode changed — it applies to the next take'); }
+  });
+  $('device').addEventListener('change', () => {
+    if (state === 'idle') releaseStream();
+  });
+  $('dlWav').addEventListener('click', () => {
+    if (currentTake && currentTake.wavBlob) download(currentTake.wavBlob, 'voice-lab-take-' + currentTake.id + '.wav');
+  });
+  $('dlWebm').addEventListener('click', () => {
+    if (currentTake) download(currentTake.blob, 'voice-lab-take-' + currentTake.id + '.webm');
+  });
+  $('takes').addEventListener('click', e => {
+    const button = e.target.closest('button[data-act]');
+    if (!button) return;
+    const row = e.target.closest('.take');
+    const take = takes.find(t => t.id === Number(row.dataset.id));
+    if (!take) return;
+    const action = button.dataset.act;
+    if (action === 'load') loadTake(take, false);
+    else if (action === 'play') loadTake(take, true);
+    else if (action === 'wav') download(take.wavBlob, 'voice-lab-take-' + take.id + '.wav');
+    else if (action === 'orig') download(take.blob, 'voice-lab-take-' + take.id + '.webm');
+    else if (action === 'del') {
+      URL.revokeObjectURL(take.url);
+      if (take.wavUrl) URL.revokeObjectURL(take.wavUrl);
+      takes = takes.filter(t => t !== take);
+      if (currentTake === take) {
+        currentTake = takes[0] || null;
+        if (currentTake) { $('player').src = currentTake.url; updatePlayerInfo(); }
+        else { $('player').removeAttribute('src'); $('playerPanel').style.display = 'none'; }
+      }
+      renderTakes();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('input, select, textarea')) return;
+    if (e.key.toLowerCase() === 'r') {
+      if (state === 'idle') startRecording(); else stopRecording();
+    } else if (e.code === 'Space' && state === 'idle' && currentTake) {
+      e.preventDefault();
+      if ($('player').paused) $('player').play().catch(() => {}); else $('player').pause();
+    }
+  });
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', refreshDevices);
+  }
+}
+
+bindControls();
+refreshDevices();
+stopVisualizer();
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  toast('Mic unavailable in this browser context — try Chrome/Edge or localhost');
+}
+</script>
+</body>
+</html>
