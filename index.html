@@ -932,7 +932,7 @@
         </div>
         <div style="color:#9aa6c3;font-size:10px;text-align:center;margin-top:6px;">Add by name + their ID (from their phone) and you play together right away!</div>
         <button class="phone-drive" id="driveTogetherBtn">&#9654; Drive together</button>
-        <div style="color:#9aa6c3;font-size:10px;text-align:center;">2 players on one keyboard: P1 = WASD · P2 = Arrow keys</div>
+        <div style="color:#9aa6c3;font-size:10px;text-align:center;">2 players on one keyboard: P1 = WASD · P2 = Arrow keys (P2 only moves with arrows)</div>
       </div>
       <div class="phone-friends" id="phoneMessagesView">
         <button class="phone-back" id="phoneMsgBackBtn">&#8249; Apps</button>
@@ -3471,18 +3471,24 @@
       }
       function updateTwoPlayer(dt) {
         if (!twoPlayerOn || !p2Car || !player) return;
-        if (state === 'playing' && !walking) {
+        if (state === 'playing' && walking) {
+          // While P1 is on foot, P2 only rolls out its own momentum - P1's walk keys never drive P2
+          p2Speed = Math.max(0, p2Speed - 26 * dt);
+          p2RelZ += (speed - p2Speed) * dt;
+          if (p2RelZ < -55) p2RelZ = 28;
+          if (p2RelZ > 34) p2RelZ = -46;
+        } else if (state === 'playing' && !walking) {
           const tun2 = getTuning();
           if (isP2BrakeDown()) {
             p2Speed = Math.max(0, p2Speed - tun2.brakePower * tun2.brakeResponse * 0.5 * dt);
           } else if (isP2GasDown()) {
             p2Speed += (8 + ((tun2.maxSpeed * 0.3) - p2Speed) * 0.02) * tun2.accel * dt * 2.2;
           } else {
-            const cruise2 = Math.min(tun2.maxSpeed * 0.3, 18 + distance * 0.0008);
-            p2Speed += (cruise2 - p2Speed) * Math.min(1, dt * 1.5);
+            // No P2 input: roll to a stop. P1 keys (WASD) never drive Player 2.
+            p2Speed = Math.max(0, p2Speed - 26 * dt);
           }
           p2Speed = Math.max(0, Math.min(p2Speed, tun2.maxSpeed * 0.3));
-          p2RelZ += (p2Speed - speed) * dt;
+          p2RelZ += (speed - p2Speed) * dt;
           if (p2RelZ < -55) p2RelZ = 28;
           if (p2RelZ > 34) p2RelZ = -46;
           if (Math.abs(p2Car.position.x - player.position.x) < 1.4 && Math.abs(p2RelZ) < 3) {
@@ -4489,7 +4495,7 @@
 
       bindHoldButton(btnLeft, () => { initAudio(); if (state === 'start') startGame(); if (state === 'over') startGame(); if (state === 'paused') { resumeGame(); return; } moveLane(-1); }, () => {});
       bindHoldButton(btnRight, () => { initAudio(); if (state === 'start') startGame(); if (state === 'over') startGame(); if (state === 'paused') { resumeGame(); return; } moveLane(1); }, () => {});
-      bindHoldButton(btnGas, () => { initAudio(); keys['w'] = true; keys['ArrowUp'] = !twoPlayerOn; if (state === 'start') startGame(); }, () => { keys['w'] = false; keys['ArrowUp'] = false; });
+      bindHoldButton(btnGas, () => { initAudio(); keys['w'] = true; keys['ArrowUp'] = !twoPlayerOn; if (state === 'start') startGame(); }, () => { keys['w'] = false; if (!twoPlayerOn) keys['ArrowUp'] = false; });
       bindHoldButton(btnBrake, () => { initAudio(); keys['s'] = true; keys['ArrowDown'] = true; if (state === 'start') startGame(); }, () => { keys['s'] = false; keys['ArrowDown'] = false; });
       if (btnReverse) bindHoldButton(btnReverse, () => { initAudio(); keys['r'] = true; keys['R'] = true; if (state === 'start') startGame(); }, () => { keys['r'] = false; keys['R'] = false; });
 
