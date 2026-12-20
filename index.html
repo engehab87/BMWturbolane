@@ -926,9 +926,11 @@
         <div class="friend-me">&#128179; <strong id="phonePlayerId">BMW-000000</strong><span> · You</span></div>
         <div id="friendsList"></div>
         <div class="friend-add">
-          <input id="friendInput" placeholder="Friend name or ID (BMW-123456)">
+          <input id="friendNameInput" placeholder="Friend name" style="flex:1.1;">
+          <input id="friendIdInput" placeholder="Their ID BMW-123456">
           <button id="friendAddBtn">Add</button>
         </div>
+        <div style="color:#9aa6c3;font-size:10px;text-align:center;margin-top:6px;">Add by name + their ID (from their phone) and you play together right away!</div>
         <button class="phone-drive" id="driveTogetherBtn">&#9654; Drive together</button>
         <div style="color:#9aa6c3;font-size:10px;text-align:center;">2 players on one keyboard: P1 = WASD · P2 = Arrow keys</div>
       </div>
@@ -2828,24 +2830,36 @@
         if (apps) apps.style.display = '';
       }
       function addFriendFromInput() {
-        const inp = document.getElementById('friendInput');
-        const v = (inp && inp.value ? inp.value : '').trim();
-        if (!v) return;
-        let name = v;
-        let id;
-        if (/^BMW-\d{6}$/i.test(v)) { id = v.toUpperCase(); name = 'Friend ' + id.slice(4); }
-        else { id = 'BMW-' + Math.floor(100000 + Math.random() * 900000); }
-        if (friendsList.some(function (f) { return f.id === id; })) { showLevelToast('Already friends!'); return; }
-        friendsList.push({ name: name, id: id });
+        const nameEl = document.getElementById('friendNameInput');
+        const idEl = document.getElementById('friendIdInput');
+        let name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+        let id = (idEl && idEl.value ? idEl.value : '').trim().toUpperCase();
+        const enteredId = !!id;
+        if (!name && !id) { showLevelToast('Type your friend\'s name or their ID'); return; }
+        if (id && !/^BMW-\d{6}$/.test(id)) { showLevelToast('ID must look like BMW-123456'); return; }
+        if (!name) name = 'Friend ' + id.slice(4);
+        if (!id) id = 'BMW-' + Math.floor(100000 + Math.random() * 900000);
+        if (id === playerID) { showLevelToast('That\'s YOU! Enter your friend\'s ID'); return; }
+        if (friendsList.some(function (f) { return f.id === id; })) { showLevelToast('Already friends! Press ▶ to play together'); return; }
+        const newFriend = { name: name, id: id };
+        friendsList.push(newFriend);
         saveFriends();
         renderFriends();
-        inp.value = '';
-        showLevelToast('👥 Added ' + name + ' (' + id + ')');
+        if (nameEl) nameEl.value = '';
+        if (idEl) idEl.value = '';
+        if (enteredId) {
+          // Entering a friend's real ID starts playing together right away
+          setTwoPlayer(true, false, newFriend);
+        } else {
+          showLevelToast('👥 Added ' + name + ' (' + id + ') - tap ▶ to play together!');
+        }
       }
       const friendAddBtnEl = document.getElementById('friendAddBtn');
       if (friendAddBtnEl) friendAddBtnEl.addEventListener('click', function () { initAudio(); addFriendFromInput(); });
-      const friendInputEl = document.getElementById('friendInput');
-      if (friendInputEl) friendInputEl.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') addFriendFromInput(); });
+      ['friendNameInput', 'friendIdInput'].forEach(function (fid) {
+        const el = document.getElementById(fid);
+        if (el) el.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') addFriendFromInput(); });
+      });
       const driveTogetherBtnEl = document.getElementById('driveTogetherBtn');
       if (driveTogetherBtnEl) driveTogetherBtnEl.addEventListener('click', function () { initAudio(); if (twoPlayerOn) setTwoPlayer(false); else setTwoPlayer(true); });
       const phoneBackBtnEl = document.getElementById('phoneBackBtn');
