@@ -2986,6 +2986,7 @@
       let raceMsg = null;
       try { raceMsg = JSON.parse(localStorage.getItem('bmwRaceMsg') || 'null'); } catch (e) { raceMsg = null; }
       if (raceMsg && raceMsg.state === 'racing') { raceMsg.state = 'cancelled'; localStorage.setItem('bmwRaceMsg', JSON.stringify(raceMsg)); }
+      if (raceMsg && raceMsg.fromId === 'BMW-200001') { raceMsg = null; try { localStorage.removeItem('bmwRaceMsg'); } catch (e) {} }
       let raceActive = false;
       let raceStartDistance = 0;
       let raceP2Distance = 0;
@@ -2994,7 +2995,8 @@
       function saveRaceMsg() { if (raceMsg) localStorage.setItem('bmwRaceMsg', JSON.stringify(raceMsg)); }
       function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
       function generateRaceMessage() {
-        const sender = friendsList.length ? friendsList[Math.floor(Math.random() * friendsList.length)] : { name: 'Street Racer', id: 'BMW-200001' };
+        if (!friendsList.length) { showLevelToast('No racers available right now'); return; }
+        const sender = friendsList[Math.floor(Math.random() * friendsList.length)];
         raceMsg = { fromName: sender.name, fromId: sender.id, prize: 100 + Math.floor(Math.random() * 4) * 50 + Math.floor(level / 10) * 10, state: 'pending' };
         saveRaceMsg();
         renderMessages();
@@ -3074,7 +3076,7 @@
         if (apps) apps.style.display = '';
       }
       const newRaceBtnEl = document.getElementById('newRaceBtn');
-      if (newRaceBtnEl) newRaceBtnEl.addEventListener('click', function () { initAudio(); generateRaceMessage(); showLevelToast('💬 New race challenge received!'); });
+      if (newRaceBtnEl) newRaceBtnEl.addEventListener('click', function () { initAudio(); generateRaceMessage(); if (raceMsg && raceMsg.state === 'pending') showLevelToast('💬 New race challenge received!'); });
       const phoneMsgBackBtnEl = document.getElementById('phoneMsgBackBtn');
       if (phoneMsgBackBtnEl) phoneMsgBackBtnEl.addEventListener('click', closeMessagesView);
       renderMessages();
