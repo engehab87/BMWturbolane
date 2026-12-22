@@ -1951,7 +1951,13 @@
         { id: 'm3blue', name: 'BMW M3 Blue', bodyColor: 0x0f62ff, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 0 },
         { id: 'm4white', name: 'BMW M4 White', bodyColor: 0xe6e7ea, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 300 },
         { id: 'm5black', name: 'BMW M5 Black', bodyColor: 0x17191d, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 600 },
-        { id: 'm4red', name: 'BMW M4 Red', bodyColor: 0xc62828, stripeColors: [0x111318, 0x2b4fa3, 0x5ecbff], price: 900 }
+        { id: 'm4red', name: 'BMW M4 Red', bodyColor: 0xc62828, stripeColors: [0x111318, 0x2b4fa3, 0x5ecbff], price: 900 },
+        { id: 'm4green', name: 'BMW M4 Green', bodyColor: 0x1a8f4a, stripeColors: [0xe6e7ea, 0x111318, 0xffc21c], price: 450 },
+        { id: 'm4orange', name: 'BMW M4 Orange', bodyColor: 0xf27b1d, stripeColors: [0x111318, 0xe6e7ea, 0x0f62ff], price: 750 },
+        { id: 'm4purple', name: 'BMW M4 Purple', bodyColor: 0x7a2fd0, stripeColors: [0xe6e7ea, 0x111318, 0xff2d95], price: 1050 },
+        { id: 'm4gold', name: 'BMW M4 Gold', bodyColor: 0xd4a017, stripeColors: [0x111318, 0x8a2f3f, 0xe6e7ea], price: 1300 },
+        { id: 'm5silver', name: 'BMW M5 Silver', bodyColor: 0xb9c2cc, stripeColors: [0x0f62ff, 0x2b4fa3, 0xff2d55], price: 1500 },
+        { id: 'm8pink', name: 'BMW M8 Pink', bodyColor: 0xff2d95, stripeColors: [0xe6e7ea, 0x111318, 0x0f62ff], price: 1800 }
       ];
       function loadOwnedCars() {
         try {
@@ -2211,7 +2217,7 @@
 
       // ---------- Enemies ----------
       const enemies = [];
-      const enemyColors = [0xe6e7ea, 0x2b2f36, 0xc62828, 0x111318, 0x1a6b52, 0xd48a1c, 0x7a4bc2, 0x6f8191, 0xf0c04a, 0x4cc9f0, 0x0f62ff, 0x8b5cf6];
+      const enemyColors = [0xe6e7ea, 0x2b2f36, 0xc62828, 0x111318, 0x1a6b52, 0xd48a1c, 0x7a4bc2, 0x6f8191, 0xf0c04a, 0x4cc9f0, 0x0f62ff, 0x8b5cf6, 0xff2d95, 0x1a8f4a, 0xf27b1d, 0xd4a017, 0x00b8a9, 0xef476f, 0x118ab2, 0x073b4c, 0x8ecae6, 0xffb703, 0xfb8500, 0x4361ee, 0x7209b7, 0x06d6a0, 0xb8bec9, 0x5a189a, 0x9b2226, 0x001219];
 
       // A big catalog of car "eras" (1890 -> 2030). We generate many variants so traffic feels huge and varied.
       const CAR_MODELS = [];
@@ -3177,6 +3183,25 @@
         if (el) el.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') loginAccount(); });
       });
       refreshAccountUI();
+
+      // One-time gift: +155 cash to EVERY saved slot (guest + every account). Guarded so reloads never re-grant it.
+      try {
+        const activeGift = getActiveAccount();
+        const allDataGift = loadAccountData();
+        const curGift = {};
+        SAVE_KEYS.forEach(function (k) { const v = localStorage.getItem(k); if (v !== null) curGift[k] = v; });
+        allDataGift[activeGift || '__guest'] = curGift;
+        if (localStorage.getItem('bmwGift155_v1') !== '1') {
+          const bump = function (slot) { slot.bmwCash = String(Number(slot.bmwCash || 0) + 155); };
+          Object.keys(allDataGift).forEach(function (key) { bump(allDataGift[key]); });
+          saveAccountData(allDataGift);
+          localStorage.setItem('bmwGift155_v1', '1');
+          applySlot(allDataGift[activeGift || '__guest'] || {});
+          showLevelToast('🎁 +155 cash gift for everyone!');
+        } else {
+          saveAccountData(allDataGift);
+        }
+      } catch (e) {}
 
       let cash = Number(localStorage.getItem('bmwCash') || 0);
       let upgrades = {
