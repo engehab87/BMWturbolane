@@ -918,21 +918,7 @@
         <button class="phone-app" data-phone="map"><span class="pico">&#128533;</span>Map</button>
         <button class="phone-app" data-phone="garage"><span class="pico">&#128295;</span>Garage</button>
         <button class="phone-app" data-phone="cash"><span class="pico">&#128176;</span>Cash</button>
-        <button class="phone-app" data-phone="friends"><span class="pico">&#128101;</span>Friends</button>
         <button class="phone-app" data-phone="messages"><span class="pico">&#128172;</span>Messages</button>
-      </div>
-      <div class="phone-friends" id="phoneFriendsView">
-        <button class="phone-back" id="phoneBackBtn">&#8249; Apps</button>
-        <div class="friend-me">&#128179; <strong id="phonePlayerId">BMW-000000</strong><span> · You</span></div>
-        <div id="friendsList"></div>
-        <div class="friend-add">
-          <input id="friendNameInput" placeholder="Friend name" style="flex:1.1;">
-          <input id="friendIdInput" placeholder="Their ID BMW-123456">
-          <button id="friendAddBtn">Add</button>
-        </div>
-        <div style="color:#9aa6c3;font-size:10px;text-align:center;margin-top:6px;">Add by name + their ID (from their phone) and you play together right away!</div>
-        <button class="phone-drive" id="driveTogetherBtn">&#9654; Drive together</button>
-        <div style="color:#9aa6c3;font-size:10px;text-align:center;">2 players on one keyboard: P1 = WASD · P2 = Arrow keys</div>
       </div>
       <div class="phone-friends" id="phoneMessagesView">
         <button class="phone-back" id="phoneMsgBackBtn">&#8249; Apps</button>
@@ -2741,7 +2727,10 @@
         friendsList = Array.isArray(rawFriends) ? rawFriends.filter(function (f) { return ['BMW-100001', 'BMW-100002', 'BMW-100003'].indexOf(f.id) === -1; }) : [];
       } catch (e) { friendsList = []; }
       function saveFriends() { localStorage.setItem('bmwFriends', JSON.stringify(friendsList)); }
-      let convoyOn = localStorage.getItem('bmwConvoyOn') === '1';
+      // Friends cancelled: clear any saved friends/convoy and start with none
+      friendsList = [];
+      try { localStorage.removeItem('bmwFriends'); localStorage.removeItem('bmwConvoyOn'); } catch (e) {}
+      let convoyOn = false;
       let convoyCars = [];
       function makeNameSprite(text) {
         const c = document.createElement('canvas');
@@ -3565,7 +3554,7 @@
       }
       function setTwoPlayer(on, silent, friend) {
         if (on) {
-          const f = friend || friendsList[0] || null;
+          const f = friend || friendsList[0] || { name: 'Player 2', id: 'BMW-200002' };
           if (!f) { if (!silent) showLevelToast('👥 Add a friend first (phone → Friends)'); return; }
           if (convoyOn) setConvoy(false, true);
           if (p2Car) { scene.remove(p2Car); p2Car = null; }
