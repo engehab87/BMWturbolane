@@ -182,7 +182,7 @@
     </div>
     <nav class="tabs">
       <button class="tab active" data-tab="beats">▦ BEAT MAKER</button>
-      <button class="tab" data-tab="rec">ðŸŽ™ MIC RECORDER</button>
+      <button class="tab" data-tab="rec">🎙 MIC RECORDER</button>
     </nav>
   </header>
 
@@ -235,9 +235,12 @@
         <select id="songList"><option value="">— songs —</option></select>
         <button id="loadSongBtn" class="btn">LOAD SONG</button>
         <button id="deleteSongBtn" class="btn tiny">✕ DELETE</button>
-        <button id="exportSongBtn" class="btn tiny accent">⬇ EXPORT SONG</button>
+        <button id="exportSongBtn" class="btn tiny accent">⬇ WAV</button>
+        <button id="dlSongFileBtn" class="btn tiny">⬇ DOWNLOAD SONG</button>
+        <button id="importSongBtn" class="btn tiny">↑ IMPORT SONG</button>
+        <input id="importSongInput" type="file" accept=".json,.pulse.json,application/json" style="display:none" />
       </div>
-      <div id="songInfo" class="hint" style="margin-top:8px">Saves the full song: beat, tempo, effects, and any mic takes.</div>
+      <div id="songInfo" class="hint" style="margin-top:8px">Saves the full song: beat, tempo, effects, and any mic takes. Download or import a song file to move it between devices.</div>
     </div>
 
     <div class="fxbar">
@@ -309,6 +312,13 @@
   </section>
 
   <div id="footerHint" class="footer"></div>
+  <div class="footer" style="margin-top:4px">
+    <a href="studio.html" download="studio.html" style="color:var(--accent);font-weight:800">⬇ DOWNLOAD APP (studio.html)</a>
+    &nbsp;·&nbsp;
+    <a href="PLAY STUDIO.cmd" download="PLAY STUDIO.cmd" style="color:var(--accent);font-weight:800">⬇ WINDOWS LAUNCHER</a>
+    &nbsp;·&nbsp;
+    <a href="pulse-studio-download.html" style="color:var(--accent);font-weight:800">ALL DOWNLOADS</a>
+  </div>
 </div>
 <div id="toast"></div>
 
@@ -929,6 +939,76 @@ async function deleteSong() {
     toast('Song deleted');
   } catch (e) { toast('Could not delete song: ' + e.message); }
 }
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+function dataUrlToBlob(url) {
+  const comma = url.indexOf(',');
+  if (comma < 0) throw new Error('Bad audio data');
+  const mime = (url.slice(0, comma).match(/^data:([^;]+)/) || [])[1] || 'application/octet-stream';
+  const bin = atob(url.slice(comma + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+async function downloadSongFile() {
+  try {
+    let song = null;
+    const id = $('songList').value;
+    if (id) {
+      const all = await songGetAll();
+      song = all.find(s => s.id === id);
+    }
+    if (!song) song = captureSong();
+    const out = {
+      format: 'pulse-studio-song', version: 1,
+      name: song.name, bpm: song.bpm, swing: song.swing,
+      echo: song.echo, reverb: song.reverb, master: song.master, bars: song.bars,
+      pattern: song.pattern, sampleTakeId: song.sampleTakeId, takes: []
+    };
+    for (const t of song.takes || []) {
+      out.takes.push({ id: t.id, name: t.name, type: t.type, duration: t.duration,
+        dataUrl: await blobToDataUrl(t.blob) });
+    }
+    download(new Blob([JSON.stringify(out)], { type: 'application/json' }),
+      safeFileName(song.name) + '.pulse.json');
+    toast('Downloaded "' + song.name + '"');
+  } catch (e) { toast('Download failed: ' + e.message); }
+}
+async function importSongFile(file) {
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.format !== 'pulse-studio-song' || !Array.isArray(data.pattern)) {
+      throw new Error('Not a Pulse Studio song file');
+    }
+    const song = {
+      id: 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      name: (data.name || file.name.replace(/\.pulse\.json$/i, '') || 'Imported song').trim(),
+      created: Date.now(),
+      pattern: data.pattern,
+      bpm: data.bpm || 120, swing: data.swing || 0,
+      echo: data.echo, reverb: data.reverb, master: data.master, bars: data.bars,
+      sampleTakeId: data.sampleTakeId || null,
+      takes: (data.takes || []).map(t => ({
+        id: Number(t.id), name: t.name, type: t.type, duration: t.duration,
+        blob: dataUrlToBlob(t.dataUrl)
+      }))
+    };
+    await songPut(song);
+    currentSongId = song.id;
+    $('songName').value = song.name;
+    await refreshSongs();
+    $('songList').value = song.id;
+    await loadSong();
+    toast('Imported "' + song.name + '"');
+  } catch (e) { toast('Import failed: ' + e.message); }
+}
 function updateSampleSelect() {
   const select = $('sampleSelect');
   const prev = select.value;
@@ -975,6 +1055,13 @@ function bmBindControls() {
   $('deleteSongBtn').addEventListener('click', deleteSong);
   $('exportSongBtn').addEventListener('click', () => bmExportWav(safeFileName($('songName').value || 'pulse-song') + '.wav')
     .catch(e => toast('Export failed: ' + e.message)));
+  $('dlSongFileBtn').addEventListener('click', downloadSongFile);
+  $('importSongBtn').addEventListener('click', () => $('importSongInput').click());
+  $('importSongInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    importSongFile(file);
+  });
   $('previewSampleBtn').addEventListener('click', () => previewSample().catch(e => toast('Preview failed')));
   $('sampleToGridBtn').addEventListener('click', addSampleToBeat);
   $('sampleSelect').addEventListener('change', () => {
@@ -1284,6 +1371,7 @@ if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
   toast('Mic unavailable here — try Chrome/Edge or localhost');
 }
 </script>
+<script src="player-tracker.js" data-game-id="pulse-studio" data-game-title="Pulse Studio"></script>
 </body>
 </html>
 

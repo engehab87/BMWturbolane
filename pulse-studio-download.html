@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Download Pulse Studio</title>
+<style>
+  :root { --bg:#070a12; --panel:rgba(18,23,36,.86); --line:rgba(255,255,255,.09); --text:#eef3ff; --muted:#93a0bd; --accent:#4dd4ff; --rec:#ff5c8a; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif; color:var(--text);
+    background:radial-gradient(900px 500px at 10% -8%, rgba(77,212,255,.16), transparent 60%),
+               radial-gradient(800px 500px at 94% 0%, rgba(255,92,138,.13), transparent 60%), var(--bg);
+  }
+  .wrap { max-width:760px; margin:0 auto; padding:36px 18px 48px; }
+  .head { display:flex; align-items:center; gap:14px; margin-bottom:24px; }
+  .logo { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:26px; color:#07101a;
+          background:linear-gradient(135deg,var(--accent),#9b8cff 55%,var(--rec)); box-shadow:0 0 24px rgba(77,212,255,.35); }
+  h1 { margin:0; font-size:26px; letter-spacing:3px; }
+  .sub { margin:4px 0 0; color:var(--muted); font-size:12px; letter-spacing:2px; text-transform:uppercase; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:14px; }
+  .card h2 { margin:0 0 6px; font-size:13px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); }
+  .card p { margin:0 0 14px; font-size:13px; color:var(--muted); line-height:1.6; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; }
+  .btn { display:inline-block; text-decoration:none; border:1px solid var(--line); background:rgba(255,255,255,.06);
+         color:var(--text); padding:11px 16px; border-radius:9px; font-size:12px; font-weight:800;
+         letter-spacing:.6px; cursor:pointer; transition:.15s ease; }
+  .btn:hover { background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.25); }
+  .btn.primary { background:linear-gradient(135deg,var(--accent),#4d8dff); color:#06111c; border-color:transparent;
+                 box-shadow:0 0 18px rgba(77,212,255,.3); }
+  .btn.rec { background:linear-gradient(135deg,var(--rec),#ff9a5c); color:#1a0710; border-color:transparent; }
+  ol { margin:0; padding-left:20px; font-size:13px; color:var(--muted); line-height:2; }
+  code { background:rgba(255,255,255,.08); border:1px solid var(--line); border-radius:4px; padding:1px 6px; color:var(--text); }
+  .note { font-size:12px; color:var(--muted); margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="logo">◉</div>
+    <div><h1>PULSE STUDIO</h1><p class="sub">beats + mic recorder + song library</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Download the app</h2>
+    <p>No install, no libraries, no uploads. Everything runs in Chrome or Edge.</p>
+    <div class="actions">
+      <a class="btn primary" href="studio.html" download="studio.html">⬇ STUDIO.HTML (single file app)</a>
+      <a class="btn" href="PLAY STUDIO.cmd" download="PLAY STUDIO.cmd">⬇ PLAY STUDIO.CMD (Windows launcher)</a>
+      <a class="btn rec" href="https://github.com/engehab87/BMWturbolane/archive/refs/heads/main.zip">⬇ ALL FILES (ZIP)</a>
+    </div>
+    <div class="note">Viewing on github.com instead of this download page? Use <b>Code → Download ZIP</b> to get all files.</div>
+  </div>
+
+  <div class="card">
+    <h2>Open it online</h2>
+    <div class="actions">
+      <a class="btn primary" href="studio.html">▶ OPEN PULSE STUDIO</a>
+      <a class="btn" href="https://github.com/engehab87/BMWturbolane">GITHUB REPO</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>How to use offline</h2>
+    <ol>
+      <li>Download <code>studio.html</code> (and optionally <code>PLAY STUDIO.cmd</code> into the same folder).</li>
+      <li>Double-click <code>PLAY STUDIO.cmd</code>, or just open <code>studio.html</code> in Chrome/Edge.</li>
+      <li>Record in <b>Mic Recorder</b> → click <b>→ OPEN IN BEAT MAKER</b> to sequence your voice/sound.</li>
+      <li>Name your song and click <b>💾 SAVE SONG</b>. Use <b>⬇ DOWNLOAD SONG</b> to keep a portable song file, or <b>⬇ WAV</b> to get the audio.</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>
