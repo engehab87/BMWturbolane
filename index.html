@@ -105,57 +105,9 @@
       color: rgba(220, 233, 255, 0.8);
       text-shadow: 0 1px 4px rgba(0,0,0,0.8);
     }
-    .env-control {
-      position: fixed;
-      top: 170px;
-      right: 14px;
-      z-index: 16;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-    }
-    .env-btn {
-      padding: 8px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(10, 14, 24, 0.62);
-      color: #dbe9ff;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      cursor: pointer;
-      backdrop-filter: blur(4px);
-      white-space: nowrap;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: manipulation;
-    }
-    .env-btn:hover { background: rgba(77,212,255,0.18); border-color: rgba(77,212,255,0.55); }
-    .env-btn:active { transform: scale(0.96); }
-    .env-choice-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
-    .env-choice {
-      flex: 1 1 150px;
-      max-width: 210px;
-      padding: 9px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(0,0,0,0.28);
-      color: #d6deef;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      text-align: center;
-      transition: border-color .15s, background .15s, transform .12s;
-    }
-    .env-choice small { display:block; font-size:10px; font-weight:500; color:#9aa6c3; margin-top:3px; }
-    .env-choice:hover { border-color: rgba(77,212,255,0.6); }
-    .env-choice.active { border-color: #4dd4ff; background: rgba(77,212,255,0.16); color: #fff; box-shadow: 0 0 14px rgba(77,212,255,0.2); }
     @media (max-width: 520px) {
       .cam-control { top: 84px; right: 10px; }
       .cam-btn { width: 42px; height: 42px; font-size: 9px; }
-      .env-control { top: 144px; right: 10px; }
-      .env-btn { font-size: 9px; padding: 6px 9px; }
     }
 
     .overlay {
@@ -748,10 +700,6 @@
     <span class="cam-mode-name" id="camModeName">Chase</span>
   </div>
 
-  <div class="env-control">
-    <button class="env-btn" id="envBtn" aria-label="Switch environment">ENV: Neon Dusk</button>
-  </div>
-
   <div id="levelToast" style="position:fixed;top:86px;left:50%;transform:translateX(-50%) translateY(-8px);padding:10px 18px;border-radius:999px;background:rgba(10,14,24,0.82);border:1px solid rgba(77,212,255,0.45);color:#eaf7ff;font-size:13px;font-weight:800;letter-spacing:0.6px;opacity:0;transition:opacity .2s ease, transform .2s ease;pointer-events:none;z-index:15;text-shadow:0 2px 8px rgba(0,0,0,.6);">Level up!</div>
 
   <div class="overlay landing-overlay" id="startOverlay">
@@ -760,14 +708,9 @@
         <img class="game-logo" src="game-logo.svg" alt="BMW Turbo Lane logo" style="width:min(360px,92%);height:auto;display:block;margin:0 auto 12px;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.55));">
         <h1>BMW <span>TURBO LANE</span></h1>
         <p class="landing-sub">Pick your BMW, choose any level, and beat it alone. Each level is its own run with its own goal — clear it to unlock the next one.</p>
-        <div class="landing-badge">3D Town Drive &nbsp;&middot;&nbsp; 0-300 km/h &nbsp;&middot;&nbsp; Medium Speed &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030) &nbsp;&middot;&nbsp; Parking Bonus</div>
+        <div class="landing-badge">Adam Town Drive &nbsp;&middot;&nbsp; 0-300 km/h &nbsp;&middot;&nbsp; Medium Speed &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030) &nbsp;&middot;&nbsp; Parking Bonus</div>
         <div style="margin-top:14px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.2); font-size:12px; color:#d6deef;">
           Current level: <strong id="startLevel" style="color:#4dd4ff;">1</strong> / 9000 <span style="color:#8fa0bf;">(each level is a standalone run)</span>
-        </div>
-        <div style="margin-top:10px; font-size:11px; font-weight:800; letter-spacing:1px; color:#9eeaff; text-transform:uppercase;">Environment &middot; <span id="startEnvLabel">Neon Dusk</span></div>
-        <div class="env-choice-row">
-          <button class="env-choice active" data-env-choice="neon">&#127479;&#65039; Neon Dusk<small>City boulevard</small></button>
-          <button class="env-choice" data-env-choice="pete">&#127795; Pete Moore Park<small>Sunny park &amp; arch</small></button>
         </div>
         <div style="margin-top:8px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,216,61,0.35); background:rgba(0,0,0,0.25); font-size:12px; color:#d6deef;">
           &#128179; Your ID: <strong id="landingPlayerId" style="color:#ffd83d;">BMW-000000</strong>
@@ -1121,7 +1064,6 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x2b3a67); // neon dusk sky
       scene.fog = new THREE.Fog(0x3b4a7a, 30, 165);
-      let starsObj = null, moonObj = null, moonGlowObj = null;
 
       const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
       camera.position.set(0, 5.2, 10.5);
@@ -1178,26 +1120,20 @@
         new THREE.SphereGeometry(280, 32, 15),
         new THREE.ShaderMaterial({
           side: THREE.BackSide, depthWrite: false,
-          uniforms: {
-            topColor: { value: new THREE.Color(0x03101c) },
-            midColor: { value: new THREE.Color(0x293b70) },
-            horColor: { value: new THREE.Color(0xff8c52) },
-            sunColor: { value: new THREE.Color(0xff8040) },
-            groundColor: { value: new THREE.Color(0x05060d) },
-            sunDir: { value: new THREE.Vector3(0.0, 0.04, -1.0).normalize() },
-            sunPower: { value: 0.55 }
-          },
+          uniforms: {},
           vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
           fragmentShader: [
-            'uniform vec3 topColor; uniform vec3 midColor; uniform vec3 horColor; uniform vec3 sunColor; uniform vec3 groundColor; uniform vec3 sunDir; uniform float sunPower;',
             'varying vec3 vDir;',
             'void main(){',
             ' float h = clamp(vDir.y, -1.0, 1.0);',
-            ' vec3 col = mix(horColor, midColor, smoothstep(0.0, 0.25, h));',
-            ' col = mix(col, topColor, smoothstep(0.2, 0.75, h));',
-            ' float sunAmt = pow(max(dot(normalize(vDir), sunDir), 0.0), 8.0);',
-            ' col += sunColor * sunAmt * sunPower;',
-            ' if (h < 0.0) col = mix(col, groundColor, smoothstep(0.0, -0.3, h));',
+            ' vec3 top = vec3(0.012, 0.03, 0.09);',
+            ' vec3 mid = vec3(0.16, 0.23, 0.44);',
+            ' vec3 hor = vec3(1.0, 0.55, 0.32);',
+            ' vec3 col = mix(hor, mid, smoothstep(0.0, 0.25, h));',
+            ' col = mix(col, top, smoothstep(0.2, 0.75, h));',
+            ' float sunAmt = pow(max(dot(normalize(vDir), normalize(vec3(0.0, 0.04, -1.0))), 0.0), 8.0);',
+            ' col += vec3(1.0, 0.5, 0.25) * sunAmt * 0.55;',
+            ' if (h < 0.0) col = mix(col, vec3(0.02, 0.025, 0.05), smoothstep(0.0, -0.3, h));',
             ' gl_FragColor = vec4(col, 1.0);',
             '}'
           ].join('\n')
@@ -1217,14 +1153,12 @@
         starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
         const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcfe8ff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.85, fog: false, depthWrite: false }));
         scene.add(stars);
-        starsObj = stars;
       }
 
       {
         const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: 0xeaf2ff, fog: false }));
         moon.position.set(-95, 105, -235);
         scene.add(moon);
-        moonObj = moon;
         const glowCanvas = document.createElement('canvas');
         glowCanvas.width = glowCanvas.height = 128;
         const gg = glowCanvas.getContext('2d');
@@ -1237,77 +1171,6 @@
         glow.scale.set(55, 55, 1);
         glow.position.copy(moon.position);
         scene.add(glow);
-        moonGlowObj = glow;
-      }
-
-      // ---------- Pete Moore environments ----------
-      const ENVIRONMENTS = {
-        neon: {
-          id: 'neon', label: 'Neon Dusk',
-          sky: 0x2b3a67, fog: 0x3b4a7a, fogNear: 30, fogFar: 165,
-          hemiSky: 0x8fb4ff, hemiGround: 0x2a2438, hemi: 0.75,
-          sunColor: 0xbfd4ff, sunIntensity: 0.85, sunPos: [20, 35, 20],
-          exposure: 1.12, ground: 0x46543f, grass: 0x39543a, road: 0x252d38, roadTint: 0xdfe6f2,
-          sidewalk: 0x9a9a96, curb: 0xbdbdb7, skyline: 0x33415e,
-          skyTop: 0x03101c, skyMid: 0x293b70, skyHor: 0xff8c52, skySun: 0xff8040, skyGround: 0x05060d, skySunDir: [0.0, 0.04, -1.0], skySunPower: 0.55,
-          starOpacity: 0.85, moonVisible: true, neon: true, cloudColor: 0xf2f7fb,
-          roadMetal: 0.55, roadRough: 0.38, litWindows: true, neonBands: true
-        },
-        pete: {
-          id: 'pete', label: 'Pete Moore Park',
-          sky: 0x7fc4ff, fog: 0xbfe2ff, fogNear: 45, fogFar: 240,
-          hemiSky: 0xdff4ff, hemiGround: 0x6b8a5a, hemi: 1.05,
-          sunColor: 0xfff2d6, sunIntensity: 1.25, sunPos: [55, 70, 35],
-          exposure: 1.18, ground: 0x5f8f56, grass: 0x4f8a4a, road: 0x2d3238, roadTint: 0xf2f4f7,
-          sidewalk: 0xb8b8b2, curb: 0xd2d2cc, skyline: 0x7ea4c7,
-          skyTop: 0x2d7fd8, skyMid: 0x8ed0ff, skyHor: 0xffe4b8, skySun: 0xfff1c9, skyGround: 0x8fbe78, skySunDir: [0.35, 0.55, -0.65], skySunPower: 0.35,
-          starOpacity: 0.0, moonVisible: false, neon: false, cloudColor: 0xffffff,
-          roadMetal: 0.05, roadRough: 0.88, litWindows: false, neonBands: false
-        }
-      };
-      let currentEnv = 'neon';
-      function applyEnvironment(name, announce) {
-        const env = ENVIRONMENTS[name] || ENVIRONMENTS.neon;
-        currentEnv = env.id;
-        try { localStorage.setItem('bmwEnv', currentEnv); } catch (e) {}
-        scene.background.setHex(env.sky);
-        scene.fog.color.setHex(env.fog);
-        scene.fog.near = env.fogNear; scene.fog.far = env.fogFar;
-        hemi.color.setHex(env.hemiSky); hemi.groundColor.setHex(env.hemiGround); hemi.intensity = env.hemi;
-        sun.color.setHex(env.sunColor); sun.intensity = env.sunIntensity; sun.position.set(env.sunPos[0], env.sunPos[1], env.sunPos[2]);
-        renderer.toneMappingExposure = env.exposure;
-        groundMat.color.setHex(env.ground);
-        grassMat.color.setHex(env.grass);
-        roadMat.color.setHex(env.roadTint);
-        roadMat.metalness = env.roadMetal;
-        roadMat.roughness = env.roadRough;
-        sidewalkMat.color.setHex(env.sidewalk);
-        curbMat.color.setHex(env.curb);
-        skylineMat.color.setHex(env.skyline);
-        skyDome.material.uniforms.topColor.value.setHex(env.skyTop);
-        skyDome.material.uniforms.midColor.value.setHex(env.skyMid);
-        skyDome.material.uniforms.horColor.value.setHex(env.skyHor);
-        skyDome.material.uniforms.sunColor.value.setHex(env.skySun);
-        skyDome.material.uniforms.groundColor.value.setHex(env.skyGround);
-        skyDome.material.uniforms.sunDir.value.set(env.skySunDir[0], env.skySunDir[1], env.skySunDir[2]).normalize();
-        skyDome.material.uniforms.sunPower.value = env.skySunPower;
-        if (starsObj) starsObj.material.opacity = env.starOpacity;
-        if (moonObj) moonObj.visible = env.moonVisible;
-        if (moonGlowObj) moonGlowObj.visible = env.moonVisible;
-        neonStreaks.forEach(function (s) { s.visible = env.neon; });
-        trafficLights.forEach(function (g) { g.visible = env.neon; });
-        cloudMat.color.setHex(env.cloudColor);
-        const isPete = env.id === 'pete';
-        if (typeof neonCityProps !== 'undefined') neonCityProps.forEach(function (g) { g.visible = !isPete; });
-        if (typeof peteParkProps !== 'undefined') peteParkProps.forEach(function (p) { p.visible = isPete; });
-        const envBtn = document.getElementById('envBtn');
-        if (envBtn) envBtn.textContent = 'ENV: ' + env.label;
-        const envLabel = document.getElementById('startEnvLabel');
-        if (envLabel) envLabel.textContent = env.label;
-        document.querySelectorAll('[data-env-choice]').forEach(function (btn) {
-          btn.classList.toggle('active', btn.getAttribute('data-env-choice') === env.id);
-        });
-        if (announce) showLevelToast('Environment: ' + env.label);
       }
 
       // ---------- World constants ----------
@@ -1408,13 +1271,10 @@
 
       // Neon curb glow + wet-road reflection streaks (neon cityscape)
       const neonStreaks = [];
-      const neonCityProps = [];
-      const peteParkProps = [];
       [-1, 1].forEach(function (sgn, idx) {
         const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 320), new THREE.MeshBasicMaterial({ color: idx === 0 ? 0x22d3ee : 0xe879f9 }));
         glowStrip.position.set(sgn * (ROAD_WIDTH / 2 + 0.15), 0.24, -60);
         scene.add(glowStrip);
-        neonStreaks.push(glowStrip);
       });
       const streakGeo = new THREE.PlaneGeometry(0.4, 6.5);
       const streakMats = [0x22d3ee, 0x3b82f6, 0xe879f9].map(function (c) {
@@ -1569,7 +1429,6 @@
         group.position.set(x, 0, z);
         scene.add(group);
         scenery.push({ group, type: 'building', h });
-        neonCityProps.push(group);
       }
 
       function addTree(x, z) {
@@ -1606,7 +1465,6 @@
         group.position.set(x, 0, z);
         scene.add(group);
         scenery.push({ group, type: 'tree' });
-        neonCityProps.push(group);
       }
 
       function addLightPole(x, z, side) {
@@ -1669,262 +1527,6 @@
         const b1 = new THREE.Mesh(new THREE.BoxGeometry(w, h, 4 + Math.random() * 4), skylineMat);
         b1.position.set(-70 + i * 8 + Math.random() * 2, h / 2, -170 - Math.random() * 25);
         scene.add(b1);
-        neonCityProps.push(b1);
-      }
-
-      // ---------- Pete Moore Park environment ----------
-      // Rolling green hills on the horizon (replaces the neon skyline in daytime)
-      const peteHillMat = new THREE.MeshLambertMaterial({ color: 0x5da362 });
-      for (let i = 0; i < 14; i++) {
-        const hill = new THREE.Mesh(new THREE.SphereGeometry(12 + Math.random() * 10, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), peteHillMat);
-        hill.scale.set(1.6, 0.45 + Math.random() * 0.35, 1);
-        hill.position.set(-85 + i * 13, -1, -175 - Math.random() * 25);
-        scene.add(hill);
-        peteParkProps.push(hill);
-      }
-
-      function makeSignTexture(text, subtext, bg, fg, accent) {
-        const c = document.createElement('canvas');
-        c.width = 512; c.height = 160;
-        const g = c.getContext('2d');
-        g.fillStyle = bg; g.fillRect(0, 0, 512, 160);
-        g.strokeStyle = accent; g.lineWidth = 10; g.strokeRect(8, 8, 496, 144);
-        g.fillStyle = fg;
-        g.font = 'bold 58px Arial, sans-serif';
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(text, 256, subtext ? 62 : 82);
-        if (subtext) {
-          g.font = 'bold 26px Arial, sans-serif';
-          g.fillStyle = accent;
-          g.fillText(subtext, 256, 118);
-        }
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
-      }
-      const peteSignTex = makeSignTexture('PETE MOORE', 'PARK & DRIVE', '#14532d', '#fff6cc', '#f4c542');
-      const peteWelcomeTex = makeSignTexture('WELCOME TO', 'PETE MOORE PARK', '#14532d', '#ffffff', '#f4c542');
-
-      function peteOakTree(x, z, scale) {
-        const group = new THREE.Group();
-        const sc = scale || 1;
-        const trunk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.16 * sc, 0.26 * sc, 2.8 * sc, 8),
-          new THREE.MeshLambertMaterial({ color: 0x6d4b2f })
-        );
-        trunk.position.y = 1.4 * sc;
-        trunk.castShadow = true;
-        group.add(trunk);
-        const leafMat = new THREE.MeshLambertMaterial({ color: Math.random() > 0.5 ? 0x2f8f46 : 0x3da653 });
-        for (let i = 0; i < 4; i++) {
-          const puff = new THREE.Mesh(new THREE.SphereGeometry((1.05 + Math.random() * 0.45) * sc, 10, 8), leafMat);
-          puff.position.set((Math.random() - 0.5) * 1.3 * sc, (3.0 + Math.random() * 0.9) * sc, (Math.random() - 0.5) * 1.1 * sc);
-          puff.castShadow = true;
-          group.add(puff);
-        }
-        group.position.set(x, 0, z);
-        scene.add(group);
-        scenery.push({ group, type: 'pete', initialZ: z });
-        peteParkProps.push(group);
-        return group;
-      }
-
-      function peteBench(x, z, faceSign) {
-        const group = new THREE.Group();
-        const woodMat = new THREE.MeshLambertMaterial({ color: 0x9c6234 });
-        const ironMat = new THREE.MeshLambertMaterial({ color: 0x2f3a3f });
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.55), woodMat);
-        seat.position.y = 0.5;
-        seat.castShadow = true;
-        group.add(seat);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 0.09), woodMat);
-        back.position.set(0, 0.85, faceSign * 0.25);
-        back.castShadow = true;
-        group.add(back);
-        [-0.75, 0.75].forEach(function (lx) {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), ironMat);
-          leg.position.set(lx, 0.25, 0);
-          group.add(leg);
-        });
-        group.position.set(x, 0.18, z);
-        group.rotation.y = faceSign > 0 ? 0 : Math.PI;
-        scene.add(group);
-        scenery.push({ group, type: 'pete', initialZ: z });
-        peteParkProps.push(group);
-      }
-
-      function peteFlowerBed(x, z) {
-        const group = new THREE.Group();
-        const borderMat = new THREE.MeshLambertMaterial({ color: 0xe8e2d0 });
-        const soil = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 3.2), borderMat);
-        soil.position.y = 0.11;
-        soil.receiveShadow = true;
-        group.add(soil);
-        const flowerCols = [0xff5d8f, 0xffd23f, 0x9b6bff, 0xff8c42, 0xfff2cc];
-        for (let i = 0; i < 10; i++) {
-          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.38, 5), new THREE.MeshLambertMaterial({ color: 0x2f8f46 }));
-          stem.position.set((Math.random() - 0.5) * 1.9, 0.36, (Math.random() - 0.5) * 2.6);
-          group.add(stem);
-          const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), new THREE.MeshLambertMaterial({ color: flowerCols[i % flowerCols.length] }));
-          bloom.position.set(stem.position.x, 0.58, stem.position.z);
-          group.add(bloom);
-        }
-        group.position.set(x, 0, z);
-        scene.add(group);
-        scenery.push({ group, type: 'pete', initialZ: z });
-        peteParkProps.push(group);
-      }
-
-      function peteLampPost(x, z, side) {
-        const group = new THREE.Group();
-        const mat = new THREE.MeshLambertMaterial({ color: 0x2f3a3f });
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 3.8, 8), mat);
-        pole.position.y = 1.9;
-        pole.castShadow = true;
-        group.add(pole);
-        const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.36), new THREE.MeshBasicMaterial({ color: 0xfff6cf }));
-        lantern.position.set(side * 0.25, 3.95, 0);
-        group.add(lantern);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.25, 4), mat);
-        cap.position.set(side * 0.25, 4.28, 0);
-        cap.rotation.y = Math.PI / 4;
-        group.add(cap);
-        group.position.set(x, 0, z);
-        scene.add(group);
-        scenery.push({ group, type: 'pete', initialZ: z });
-        peteParkProps.push(group);
-      }
-
-      function peteSign(x, z, tex, w, h, y) {
-        const group = new THREE.Group();
-        const postMat = new THREE.MeshLambertMaterial({ color: 0x6d4b2f });
-        [-w * 0.38, w * 0.38].forEach(function (px) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, y, 6), postMat);
-          post.position.set(px, y / 2, 0);
-          post.castShadow = true;
-          group.add(post);
-        });
-        const board = new THREE.Mesh(
-          new THREE.BoxGeometry(w, h, 0.14),
-          [new THREE.MeshLambertMaterial({ color: 0x14532d }),
-           new THREE.MeshLambertMaterial({ color: 0x14532d }),
-           new THREE.MeshLambertMaterial({ color: 0x14532d }),
-           new THREE.MeshLambertMaterial({ color: 0x14532d }),
-           new THREE.MeshBasicMaterial({ map: tex }),
-           new THREE.MeshBasicMaterial({ map: tex })]
-        );
-        board.position.y = y + h / 2 - 0.15;
-        board.castShadow = true;
-        group.add(board);
-        group.position.set(x, 0, z);
-        scene.add(group);
-        scenery.push({ group, type: 'pete', initialZ: z });
-        peteParkProps.push(group);
-      }
-
-      function peteGazebo(x, z) {
-        const group = new THREE.Group();
-        const wood = new THREE.MeshLambertMaterial({ color: 0xf3ead8 });
-        const roofMat = new THREE.MeshLambertMaterial({ color: 0x2f7d4f });
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.6, 0.3, 8), new THREE.MeshLambertMaterial({ color: 0xc9c2b0 }));
-        base.position.y = 0.15;
-        base.receiveShadow = true;
-        group.add(base);
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.8, 6), wood);
-          col.position.set(Math.cos(a) * 2.1, 1.7, Math.sin(a) * 2.1);
-          col.castShadow = true;
-          group.add(col);
-        }
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.6, 8), roofMat);
-        roof.position.y = 3.9;
-        roof.castShadow = true;
-        group.add(roof);
-        group.position.set(x, 0, z);
-        scene.add(group);
-        scenery.push({ group, type: 'pete', initialZ: z });
-        peteParkProps.push(group);
-      }
-
-      function peteFountain(x, z) {
-        const group = new THREE.Group();
-        const stone = new THREE.MeshLambertMaterial({ color: 0xded9cb });
-        const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.5, 0.6, 16), stone);
-        basin.position.y = 0.3;
-        basin.receiveShadow = true;
-        group.add(basin);
-        const water = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x54c6f5, metalness: 0.25, roughness: 0.15 }));
-        water.position.y = 0.62;
-        group.add(water);
-        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.8, 10), stone);
-        pillar.position.y = 1.4;
-        group.add(pillar);
-        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.4, 0.25, 12), stone);
-        top.position.y = 2.3;
-        group.add(top);
-        const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.18, 1.2, 8), new THREE.MeshBasicMaterial({ color: 0xbdeeff, transparent: true, opacity: 0.7 }));
-        jet.position.y = 2.95;
-        group.add(jet);
-        group.position.set(x, 0, z);
-        scene.add(group);
-        scenery.push({ group, type: 'pete', initialZ: z });
-        peteParkProps.push(group);
-      }
-
-      // Populate the Pete Moore park boulevard along the same scrolling road
-      for (let i = 0; i < 24; i++) {
-        const z = 10 - i * 10;
-        peteOakTree(-10.6 - Math.random() * 1.2, z + 2, 0.9 + Math.random() * 0.35);
-        peteOakTree(10.6 + Math.random() * 1.2, z - 1, 0.9 + Math.random() * 0.35);
-        if (i % 2 === 0) {
-          peteBench(-9.4, z - 2, 1);
-          peteBench(9.4, z + 2, -1);
-          peteFlowerBed(-15.5, z);
-          peteFlowerBed(15.5, z - 3);
-        }
-        if (i % 3 === 0) {
-          peteLampPost(-8.0, z - 4, 1);
-          peteLampPost(8.0, z - 7, -1);
-        }
-        if (i === 1) {
-          peteSign(-14, z, peteWelcomeTex, 6.4, 2.0, 2.0);
-          peteSign(14, z - 4, peteSignTex, 6.4, 2.0, 2.0);
-        }
-        if (i === 5) peteGazebo(-21, z);
-        if (i === 9) peteFountain(21, z);
-        if (i === 14) {
-          peteSign(-14, z, peteSignTex, 6.4, 2.0, 2.0);
-          peteSign(14, z, peteWelcomeTex, 6.4, 2.0, 2.0);
-        }
-        if (i === 19) peteGazebo(22, z);
-      }
-
-      // Pete Moore grand entrance arch spanning the boulevard
-      {
-        const arch = new THREE.Group();
-        const pillarMat = new THREE.MeshLambertMaterial({ color: 0xe9e4d5 });
-        const trimMat = new THREE.MeshLambertMaterial({ color: 0x14532d });
-        [-9.2, 9.2].forEach(function (px) {
-          const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 7.6, 1.1), pillarMat);
-          p.position.set(px, 3.8, 0);
-          p.castShadow = true;
-          arch.add(p);
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, 1.4), trimMat);
-          cap.position.set(px, 7.8, 0);
-          arch.add(cap);
-        });
-        const beam = new THREE.Mesh(new THREE.BoxGeometry(19.4, 1.5, 0.7), trimMat);
-        beam.position.set(0, 7.4, 0);
-        beam.castShadow = true;
-        arch.add(beam);
-        const banner = new THREE.Mesh(new THREE.PlaneGeometry(16.5, 2.0), new THREE.MeshBasicMaterial({ map: peteWelcomeTex, side: THREE.DoubleSide }));
-        banner.position.set(0, 7.4, 0.38);
-        arch.add(banner);
-        arch.position.set(0, 0, -6);
-        scene.add(arch);
-        scenery.push({ group: arch, type: 'pete', initialZ: -6 });
-        peteParkProps.push(arch);
       }
 
       // Street clouds (light 3D depth cues)
@@ -3007,6 +2609,34 @@
       }
 
       // ---------- Your personal house + garage (right side) ----------
+      // Town name signs ("Welcome to Adam") on both sides of every street stretch
+      function makeTownSign(sideSign, zPos) {
+        const group = new THREE.Group();
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x8a929e, metalness: 0.6, roughness: 0.35 });
+        [-1.7, 1.7].forEach(function (pz) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.4, 8), postMat);
+          post.position.set(0, 1.7, pz);
+          post.castShadow = true;
+          group.add(post);
+        });
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.15, 4.6), new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.6 }));
+        board.position.set(0, 3.1, 0);
+        board.castShadow = true;
+        group.add(board);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.95), new THREE.MeshBasicMaterial({ map: makeTextSignLocal('Welcome to Adam', '#14532d') }));
+        sign.position.set(-sideSign * 0.07, 3.1, 0);
+        sign.rotation.y = -sideSign * Math.PI / 2;
+        group.add(sign);
+        group.position.set(sideSign * 9.6, 0, zPos);
+        scene.add(group);
+        scenery.push({ group, type: 'townsign' });
+        return group;
+      }
+      makeTownSign(1, -35);
+      makeTownSign(-1, -115);
+      makeTownSign(1, -195);
+      makeTownSign(-1, -235);
+
       function makeTextSignLocal(text, bg) {
         const c = document.createElement('canvas');
         c.width = 512; c.height = 128;
@@ -3253,7 +2883,7 @@
           ctx.textAlign = wx < 0 ? 'left' : 'right';
           ctx.fillText(text, xFor(wx) + (wx < 0 ? -12 : 12), y + 4);
         }
-        trafficLights.forEach(function (tl) { if (tl.visible) dot(tl.position.x, tl.position.z, '#37e0ff', big ? 4 : 3); });
+        trafficLights.forEach(function (tl) { dot(tl.position.x, tl.position.z, '#37e0ff', big ? 4 : 3); });
         parkingSpots.forEach(function (sp) {
           if (sp.userData.bonus) {
             dot(sp.position.x, sp.position.z, '#ffc21c', big ? 5 : 4);
@@ -3865,10 +3495,6 @@
       loadSave();
       // Rebuild player car in case a saved car was loaded
       buildPlayerCar();
-      // Restore chosen environment (Neon Dusk or Pete Moore Park)
-      let savedEnv = 'neon';
-      try { savedEnv = localStorage.getItem('bmwEnv') || 'neon'; } catch (e) {}
-      applyEnvironment(savedEnv, false);
 
       function levelGoal(lvl) {
         // Levels 1-10 are extra easy (short goals); smoothly ramps back to the normal curve after level 10.
@@ -4127,9 +3753,7 @@
             if (buildingCount % 2 === 0) zCursor -= 12;
           } else if (s.type === 'tree') {
             s.group.position.z = zCursor + 2;
-          } else if (s.type === 'pete') {
-            if (s.initialZ !== undefined) s.group.position.z = s.initialZ;
-          } else if (s.type === 'parkbuilding' || s.type === 'trafficlight' || s.type === 'house' || s.type === 'personal' || s.type === 'person') {
+          } else if (s.type === 'parkbuilding' || s.type === 'trafficlight' || s.type === 'house' || s.type === 'personal' || s.type === 'person' || s.type === 'townsign') {
             // keep its recycled spacing
           } else {
             s.group.position.z = zCursor - 2;
@@ -4166,6 +3790,7 @@
       }
 
       function startGame(startLevel = level) {
+        setTimeout(function () { showLevelToast('🏙 Welcome to Adam Town!'); }, 350);
         level = Math.min(MAX_LEVEL, Math.max(1, Math.floor(startLevel)));
         pendingNextLevel = Math.min(MAX_LEVEL, level + 1);
         localStorage.setItem(STORAGE_LEVEL, String(level));
@@ -4173,7 +3798,7 @@
         resetGame();
         state = 'playing';
         hideOverlays();
-        showLevelToast('Level ' + level + (currentEnv === 'pete' ? ' · Pete Moore Park' : '') + ' — go!');
+        showLevelToast('Level ' + level + ' — go!');
       }
 
       function pauseGame() {
@@ -5041,19 +4666,6 @@
       buyBrakesBtn.addEventListener('click', (e) => { e.stopPropagation(); buyUpgrade('brakes'); });
       buyHandlingBtn.addEventListener('click', (e) => { e.stopPropagation(); buyUpgrade('handling'); });
       if (camBtn) camBtn.addEventListener('click', () => { initAudio(); cycleCamera(); });
-      const envBtn = document.getElementById('envBtn');
-      if (envBtn) envBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        initAudio();
-        applyEnvironment(currentEnv === 'pete' ? 'neon' : 'pete', true);
-      });
-      document.querySelectorAll('[data-env-choice]').forEach(function (btn) {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          initAudio();
-          applyEnvironment(btn.getAttribute('data-env-choice'), true);
-        });
-      });
       if (saveGameBtn) saveGameBtn.addEventListener('click', (e) => { e.stopPropagation(); saveGame(true); });
       if (saveQuitBtn) saveQuitBtn.addEventListener('click', (e) => { e.stopPropagation(); saveGame(true); goToGarage(); });
 
