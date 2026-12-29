@@ -214,6 +214,11 @@
       text-transform: uppercase;
       color: #9fb4d8;
     }
+    .xmas .landing-badge { color: #a8e6a3; }
+    .xmas-lights { position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 30; pointer-events: none; display: none; }
+    .xmas .xmas-lights { display: block; }
+    .xmas-lights i { float: left; width: 12px; height: 12px; border-radius: 50%; margin: 4px 4px 0; box-shadow: 0 0 10px currentColor; animation: xmasTwinkle 1.1s infinite alternate; }
+    @keyframes xmasTwinkle { from { opacity: .45; } to { opacity: 1; } }
     .garage-panel { display: flex; flex-direction: column; }
     .panel-head {
       display: flex;
@@ -688,7 +693,7 @@
     </div>
     <div class="box" style="text-align:right;">
       <span class="label">Traffic</span>
-      <span class="value" id="trafficHud" style="font-size:14px; line-height:1.1;">1890-2030</span>
+      <span class="value" id="trafficHud" style="font-size:14px; line-height:1.1;">1890-2027</span>
       <span class="label" style="margin-top:4px;">Best <span id="bestHud" style="color:#fff;">0</span></span>
     </div>
   </div>
@@ -708,7 +713,7 @@
         <img class="game-logo" src="game-logo.svg" alt="BMW Turbo Lane logo" style="width:min(360px,92%);height:auto;display:block;margin:0 auto 12px;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.55));">
         <h1>BMW <span>TURBO LANE</span></h1>
         <p class="landing-sub">Pick your BMW, choose any level, and beat it alone. Each level is its own run with its own goal — clear it to unlock the next one.</p>
-        <div class="landing-badge">Adam Town Drive &nbsp;&middot;&nbsp; 0-300 km/h &nbsp;&middot;&nbsp; Medium Speed &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2030) &nbsp;&middot;&nbsp; Parking Bonus</div>
+        <div class="landing-badge">Adam Town Drive &nbsp;&middot;&nbsp; 0-300 km/h &nbsp;&middot;&nbsp; Medium Speed &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2027) &nbsp;&middot;&nbsp; Parking Bonus &nbsp;&middot;&nbsp; 2027</div>
         <div style="margin-top:14px; display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.2); font-size:12px; color:#d6deef;">
           Current level: <strong id="startLevel" style="color:#4dd4ff;">1</strong> / 9000 <span style="color:#8fa0bf;">(each level is a standalone run)</span>
         </div>
@@ -792,7 +797,7 @@
 
         <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px;">
           <div style="min-width:140px; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:rgba(0,0,0,0.2); font-size:12px; color:var(--muted); text-align:center;">
-            Play level<br><input id="levelSelectNum" type="number" min="1" max="9000" value="1" aria-label="Level number" style="width:76px; padding:0; border:0; outline:none; background:transparent; color:#4dd4ff; font-size:20px; font-weight:800;"> <span style="color:#7f8aa5;">/ 9000</span>
+            Play level<br><input id="levelSelectNum" type="number" min="1" max="9000" value="1" aria-label="Level number" readonly style="width:76px; padding:0; border:0; outline:none; background:transparent; color:#4dd4ff; font-size:20px; font-weight:800;"> <span style="color:#7f8aa5;">/ 9000</span>
           </div>
         </div>
         <p id="levelGoalText" style="margin:8px 0 0; font-size:11px; color:#9aa6c3; min-height:16px;"></p>
@@ -907,7 +912,7 @@
     <div class="phone-notch"></div>
     <div class="phone-screen">
       <div class="phone-clock" id="phoneClock">--:--</div>
-      <div class="phone-date" id="phoneDate">BMW Turbo Lane</div>
+      <div class="phone-date" id="phoneDate">BMW Turbo Lane · 2027</div>
       <div class="phone-apps" id="phoneAppsView">
         <button class="phone-app" data-phone="lights"><span class="pico">&#128161;</span>Lights Q</button>
         <button class="phone-app" data-phone="walk"><span class="pico">&#128694;</span>Walk Y</button>
@@ -917,6 +922,7 @@
         <button class="phone-app" data-phone="home"><span class="pico">&#127968;</span>Home</button>
         <button class="phone-app" data-phone="map"><span class="pico">&#128533;</span>Map</button>
         <button class="phone-app" data-phone="garage"><span class="pico">&#128295;</span>Garage</button>
+        <button class="phone-app" data-phone="colors"><span class="pico">&#127912;</span>Colors</button>
         <button class="phone-app" data-phone="cash"><span class="pico">&#128176;</span>Cash</button>
         <button class="phone-app" data-phone="messages"><span class="pico">&#128172;</span>Messages</button>
       </div>
@@ -925,6 +931,7 @@
         <div class="friend-me">&#128172; Messages</div>
         <div id="messagesList"></div>
         <button class="phone-drive" id="newRaceBtn">&#127937; New race challenge</button>
+        <input type="color" id="phoneColorPicker" value="#0f62ff" style="display:none;">
       </div>
       <button class="phone-close" id="phoneClose" aria-label="Close phone"></button>
     </div>
@@ -1017,7 +1024,7 @@
       function updatePhoneClock() {
         const d = new Date();
         if (phoneClockEl) phoneClockEl.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-        if (phoneDateEl) phoneDateEl.textContent = d.toLocaleDateString();
+        if (phoneDateEl) phoneDateEl.textContent = d.toLocaleDateString() + ' · 2027';
       }
       setInterval(updatePhoneClock, 1000);
       updatePhoneClock();
@@ -1043,6 +1050,24 @@
             showLevelToast('🗺 Nearest parking building: ' + Math.round(bestDz) + 'm away');
           }
           else if (act === 'garage') showLevelToast('🔧 Your garage is with your house on the right (MY GARAGE sign) - press T by it to park inside');
+          else if (act === 'colors') {
+            const isVip = isVipPlayer();
+            const poolNote = '🎨 Colors: ' + COLOR_POOL_TOTAL + ' shades! Tap a swatch:';
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px;padding:0 2px;';
+            [-1, 1].forEach(function () {});
+            [0x0f62ff, 0xc62828, 0x1a8f4a, 0xff2d95, 0xd4a017, 0x7a2fd0, 0xf27b1d, 0xe6e7ea, 0x17191d, 0xb9c2cc].forEach(function (col) {
+              const sw = document.createElement('button');
+              sw.style.cssText = 'width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,0.85);cursor:pointer;background:#' + col.toString(16).padStart(6, '0') + ';';
+              sw.addEventListener('click', function () { applyCustomColor(col); });
+              row.appendChild(sw);
+            });
+            showLevelToast(poolNote);
+            const listEl2 = document.getElementById('messagesList');
+            if (listEl2) { const n = document.createElement('div'); n.appendChild(row); n.style.cssText = 'margin-top:6px;'; listEl2.appendChild(n); }
+            const picker = document.getElementById('phoneColorPicker');
+            if (picker) picker.click();
+          }
           else if (act === 'messages') openMessagesView();
           else if (act === 'friends') openFriendsView();
           else if (act === 'cash') showLevelToast('💰 Cash: $' + Math.floor(cash));
@@ -1362,6 +1387,114 @@
 
       // Roadside scenery (town: buildings, lamps, trees)
       const scenery = [];
+
+      // ---------- Christmas for ONE day (auto-cancels tomorrow) ----------
+      const XMAS_DATE = '2026-12-29';
+      const xmasNow = new Date();
+      const xmasToday = xmasNow.getFullYear() + '-' + String(xmasNow.getMonth() + 1).padStart(2, '0') + '-' + String(xmasNow.getDate()).padStart(2, '0');
+      const christmasOn = (xmasToday === XMAS_DATE);
+      let xmasSnow = null;
+      let xmasHat = null;
+      function makeSantaHat() {
+        const g = new THREE.Group();
+        const redMat = new THREE.MeshLambertMaterial({ color: 0xd41f2b });
+        const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.30, 0.55, 16), redMat);
+        cone.position.y = 0.22;
+        cone.rotation.z = 0.35;
+        cone.castShadow = true;
+        g.add(cone);
+        const brim = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.085, 10, 20), whiteMat);
+        brim.rotation.x = Math.PI / 2;
+        brim.position.y = 0.02;
+        g.add(brim);
+        const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), whiteMat);
+        pom.position.set(-0.22, 0.42, 0);
+        g.add(pom);
+        return g;
+      }
+      function makeChristmasTrees() {
+        const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5b3a24 });
+        const needleMat = new THREE.MeshLambertMaterial({ color: 0x1f6b3a });
+        const ornamentCols = [0xff2d55, 0xffc21c, 0x38bdf8, 0xff7b00];
+        function tree(x, z, s) {
+          const g = new THREE.Group();
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.55, 8), trunkMat);
+          trunk.position.y = 0.28;
+          trunk.castShadow = true;
+          g.add(trunk);
+          for (let i = 0; i < 3; i++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.85 - i * 0.22, 0.95, 12), needleMat);
+            cone.position.y = 0.75 + i * 0.55;
+            cone.castShadow = true;
+            g.add(cone);
+          }
+          const star = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd83d }));
+          star.position.y = 2.12;
+          g.add(star);
+          for (let o = 0; o < 7; o++) {
+            const ang = Math.random() * Math.PI * 2;
+            const oy = 0.7 + Math.random() * 1.25;
+            const orad = Math.max(0.18, 0.8 - (oy - 0.7) * 0.3);
+            const orn = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: ornamentCols[o % ornamentCols.length] }));
+            orn.position.set(Math.cos(ang) * orad, oy, Math.sin(ang) * orad);
+            g.add(orn);
+          }
+          g.position.set(x, 0.18, z);
+          g.scale.setScalar(s);
+          scene.add(g);
+          scenery.push({ group: g, type: 'xmasTree' });
+        }
+        tree(-8.9, -38, 1.15);
+        tree(8.9, -78, 1.3);
+        tree(-8.9, -118, 1.0);
+        tree(8.9, -158, 1.2);
+        tree(-8.9, -198, 1.25);
+        tree(8.9, -238, 1.05);
+      }
+      if (christmasOn) {
+        document.body.classList.add('xmas');
+        try {
+          const lightsBar = document.createElement('div');
+          lightsBar.className = 'xmas-lights';
+          const cols = ['#ff2d55', '#2bff88', '#ffd83d', '#38bdf8', '#ff7b00'];
+          for (let i = 0; i < 90; i++) {
+            const dot = document.createElement('i');
+            dot.style.background = cols[i % cols.length];
+            dot.style.color = cols[i % cols.length];
+            dot.style.animationDelay = (i % 5) * 0.22 + 's';
+            lightsBar.appendChild(dot);
+          }
+          document.body.appendChild(lightsBar);
+        } catch (e) {}
+        makeChristmasTrees();
+        const snowCount = 650;
+        const snowPos = new Float32Array(snowCount * 3);
+        for (let i = 0; i < snowCount; i++) {
+          snowPos[i * 3] = (Math.random() - 0.5) * 60;
+          snowPos[i * 3 + 1] = Math.random() * 22;
+          snowPos[i * 3 + 2] = (Math.random() - 0.5) * 160;
+        }
+        const snowGeo = new THREE.BufferGeometry();
+        snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+        xmasSnow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.35, transparent: true, opacity: 0.9, depthWrite: false }));
+        scene.add(xmasSnow);
+      }
+      setInterval(function () {
+        const n = new Date();
+        const t = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+        if (t !== XMAS_DATE && document.body.classList.contains('xmas')) {
+          document.body.classList.remove('xmas');
+          const bar = document.querySelector('.xmas-lights');
+          if (bar) bar.remove();
+          if (xmasSnow) { scene.remove(xmasSnow); xmasSnow = null; }
+          for (let i = scenery.length - 1; i >= 0; i--) {
+            if (scenery[i].type === 'xmasTree') { scene.remove(scenery[i].group); scenery.splice(i, 1); }
+          }
+          if (xmasHat) { xmasHat.visible = false; }
+          showLevelToast('🎄 Christmas is over - see you in 2027!');
+        }
+      }, 30000);
 
       function addBuilding(x, z, w, h, d, color, side, detailed) {
         const group = new THREE.Group();
@@ -1949,16 +2082,22 @@
       // ---------- Player / Garage car selection ----------
       const CAR_OPTIONS = [
         { id: 'm3blue', name: 'BMW M3 Blue', bodyColor: 0x0f62ff, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 0 },
-        { id: 'm4white', name: 'BMW M4 White', bodyColor: 0xe6e7ea, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 300 },
-        { id: 'm5black', name: 'BMW M5 Black', bodyColor: 0x17191d, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 600 },
-        { id: 'm4red', name: 'BMW M4 Red', bodyColor: 0xc62828, stripeColors: [0x111318, 0x2b4fa3, 0x5ecbff], price: 900 },
-        { id: 'm4green', name: 'BMW M4 Green', bodyColor: 0x1a8f4a, stripeColors: [0xe6e7ea, 0x111318, 0xffc21c], price: 450 },
-        { id: 'm4orange', name: 'BMW M4 Orange', bodyColor: 0xf27b1d, stripeColors: [0x111318, 0xe6e7ea, 0x0f62ff], price: 750 },
-        { id: 'm4purple', name: 'BMW M4 Purple', bodyColor: 0x7a2fd0, stripeColors: [0xe6e7ea, 0x111318, 0xff2d95], price: 1050 },
-        { id: 'm4gold', name: 'BMW M4 Gold', bodyColor: 0xd4a017, stripeColors: [0x111318, 0x8a2f3f, 0xe6e7ea], price: 1300 },
-        { id: 'm5silver', name: 'BMW M5 Silver', bodyColor: 0xb9c2cc, stripeColors: [0x0f62ff, 0x2b4fa3, 0xff2d55], price: 1500 },
-        { id: 'm8pink', name: 'BMW M8 Pink', bodyColor: 0xff2d95, stripeColors: [0xe6e7ea, 0x111318, 0x0f62ff], price: 1800 }
+        { id: 'm4white', name: 'BMW M4 White', bodyColor: 0xe6e7ea, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 600000000 },
+        { id: 'm5black', name: 'BMW M5 Black', bodyColor: 0x17191d, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 1200000000 },
+        { id: 'm4red', name: 'BMW M4 Red', bodyColor: 0xc62828, stripeColors: [0x111318, 0x2b4fa3, 0x5ecbff], price: 1800000000 },
+        { id: 'm4green', name: 'BMW M4 Green', bodyColor: 0x1a8f4a, stripeColors: [0xe6e7ea, 0x111318, 0xffc21c], price: 900000000 },
+        { id: 'm4orange', name: 'BMW M4 Orange', bodyColor: 0xf27b1d, stripeColors: [0x111318, 0xe6e7ea, 0x0f62ff], price: 1500000000 },
+        { id: 'm4purple', name: 'BMW M4 Purple', bodyColor: 0x7a2fd0, stripeColors: [0xe6e7ea, 0x111318, 0xff2d95], price: 2100000000 },
+        { id: 'm4gold', name: 'BMW M4 Gold', bodyColor: 0xd4a017, stripeColors: [0x111318, 0x8a2f3f, 0xe6e7ea], price: 2600000000 },
+        { id: 'm5silver', name: 'BMW M5 Silver', bodyColor: 0xb9c2cc, stripeColors: [0x0f62ff, 0x2b4fa3, 0xff2d55], price: 3000000000 },
+        { id: 'm8pink', name: 'BMW M8 Pink', bodyColor: 0xff2d95, stripeColors: [0xe6e7ea, 0x111318, 0x0f62ff], price: 3600000000 }
       ];
+      // Unlimited awardable cars: colors are generated from a virtually infinite pool of 2×10^53 shades
+      const COLOR_POOL_TOTAL = '2×10^53';
+      function money(n) {
+        n = Math.floor(Number(n) || 0);
+        return n.toLocaleString('en-US');
+      }
       function loadOwnedCars() {
         try {
           const raw = JSON.parse(localStorage.getItem('bmwOwnedCars') || '["m3blue"]');
@@ -1984,10 +2123,28 @@
       function getSelectedCarDef() {
         return CAR_OPTIONS.find(c => c.id === selectedCarId) || CAR_OPTIONS[0];
       }
+      function applyCustomColor(hex) {
+        localStorage.setItem('bmwCustomColor', String(hex));
+        buildPlayerCar();
+        showLevelToast('🎨 Car color updated!');
+      }
+      const phoneColorPickerEl = document.getElementById('phoneColorPicker');
+      if (phoneColorPickerEl) {
+        phoneColorPickerEl.addEventListener('input', function () {
+          const hex = parseInt(phoneColorPickerEl.value.replace('#', ''), 16);
+          if (Number.isFinite(hex)) localStorage.setItem('bmwCustomColor', String(hex));
+        });
+        phoneColorPickerEl.addEventListener('change', function () {
+          const hex = parseInt(phoneColorPickerEl.value.replace('#', ''), 16);
+          if (Number.isFinite(hex)) applyCustomColor(hex);
+        });
+      }
       function buildPlayerCar() {
         if (player) scene.remove(player);
         const def = getSelectedCarDef();
-        player = makeBMWCar({ bodyColor: def.bodyColor, isPlayer: true, stripeColors: def.stripeColors });
+        const customHex = Number(localStorage.getItem('bmwCustomColor') || NaN);
+        const paintColor = Number.isFinite(customHex) ? customHex : def.bodyColor;
+        player = makeBMWCar({ bodyColor: paintColor, isPlayer: true, stripeColors: def.stripeColors });
         player.position.set(LANE_X[2], 0, 3.5);
         player.rotation.set(0, Math.PI, 0);
         // Headlight beams (toggled with Q / LIGHT button)
@@ -2079,6 +2236,11 @@
           humanGroup.position.set(player.position.x - 1.5, 0, player.position.z + 0.4);
           humanGroup.rotation.y = Math.PI;
           humanGroup.visible = true;
+          if (christmasOn && !xmasHat) {
+            xmasHat = makeSantaHat();
+            xmasHat.position.set(0, 1.52, 0);
+            humanGroup.add(xmasHat);
+          } else if (xmasHat) { xmasHat.visible = christmasOn; }
           showLevelToast('🚶 Out of the car - engine off, WASD walk, Y get in');
         } else {
           const dxh = humanGroup.position.x - player.position.x;
@@ -2233,7 +2395,7 @@
       addModel('Wedge 1970', 1970, 1990, { length:4.2, width:1.85, height:0.5, cabinHeight:0.5, cabinLength:1.6, cabinY:1.0, cabinZ:-0.15, hoodLength:1.2, trunkLength:0.9, wheelRadius:0.34, wheelWidth:0.28, glassTint:0xaed8ff }, 2);
       addModel('Modern 1990', 1990, 2010, { length:4.2, width:1.9, height:0.55, cabinHeight:0.52, cabinLength:1.8, cabinY:1.06, cabinZ:-0.2, hoodLength:1.2, trunkLength:0.9, wheelRadius:0.35, wheelWidth:0.28 }, 3);
       addModel('Aero 2010', 2010, 2025, { length:4.3, width:1.95, height:0.52, cabinHeight:0.5, cabinLength:1.7, cabinY:1.04, cabinZ:-0.18, hoodLength:1.25, trunkLength:0.95, wheelRadius:0.36, wheelWidth:0.3, glassTint:0x9fd7ff }, 3);
-      addModel('Concept 2030', 2025, 2031, { length:4.4, width:2.0, height:0.48, cabinHeight:0.46, cabinLength:1.6, cabinY:1.0, cabinZ:-0.1, hoodLength:1.2, trunkLength:1.0, wheelRadius:0.37, wheelWidth:0.32, glassTint:0x8fd3ff, chrome:0xbfefff, futuristic:true }, 3);
+      addModel('Concept 2027', 2025, 2028, { length:4.4, width:2.0, height:0.48, cabinHeight:0.46, cabinLength:1.6, cabinY:1.0, cabinZ:-0.1, hoodLength:1.2, trunkLength:1.0, wheelRadius:0.37, wheelWidth:0.32, glassTint:0x8fd3ff, chrome:0xbfefff, futuristic:true }, 3);
       // Expand into many named variants (gives 13,000,000,000+ "cars" by ID range conceptually; we sample from a large catalog)
       const CAR_CATALOG = [];
       for (let year = 1890; year <= 2030; year++) {
@@ -2250,12 +2412,20 @@
       // Virtual pool size (the "garage universe" the player asked for)
       const VIRTUAL_CAR_POOL = 13000000000; // 13,000,000,000
 
+      function randomPoolColor() {
+        // Draw from the virtually infinite 2×10^53 shade pool: every roll is a fresh color
+        const h = Math.random() * 360;
+        const s = 45 + Math.random() * 55;
+        const l = 28 + Math.random() * 44;
+        const c = new THREE.Color('hsl(' + h + ',' + s + '%,' + l + '%)');
+        return Math.floor(c.r * 255) * 65536 + Math.floor(c.g * 255) * 256 + Math.floor(c.b * 255);
+      }
       function pickTrafficCar() {
         // Pick a visible variant from the large catalog, but tag it with a virtual ID from the huge pool.
         const variant = CAR_CATALOG[Math.floor(Math.random() * CAR_CATALOG.length)];
         // Use a safe integer range for the displayed ID suffix (JS numbers are safe up to 9e15; we show a big label)
         const virtualId = Math.floor(Math.random() * 1000000000); // representative slice of the 13B pool
-        const color = enemyColors[Math.floor(Math.random() * enemyColors.length)];
+        const color = Math.random() < 0.72 ? randomPoolColor() : enemyColors[Math.floor(Math.random() * enemyColors.length)];
         return { ...variant, color, virtualId };
       }
 
@@ -2265,7 +2435,7 @@
         if (tooClose) return;
 
         // Difficulty ramps clearly from easy -> hard as level increases (standalone levels).
-        const difficulty = Math.min(1, Math.pow((level - 1) / 70, 0.85) + (score / 500));
+        const difficulty = Math.min(1, Math.pow((level - 1) / 42, 0.85) + (score / 320) + 0.12);
 
         const pick = pickTrafficCar();
         const car = makeBMWCar({
@@ -2276,9 +2446,9 @@
         car.position.set(LANE_X[lane], 0, -95 - Math.random() * 14);
         car.userData.lane = lane;
         car.userData.targetX = LANE_X[lane];
-        car.userData.speedOffset = 0.34 + Math.random() * (0.30 + difficulty * 0.40); // faster traffic
+        car.userData.speedOffset = 0.42 + Math.random() * (0.36 + difficulty * 0.45); // faster traffic
         car.userData.passed = false;
-        car.userData.swerve = Math.random() < Math.min(0.55, 0.04 + difficulty * 0.55);
+        car.userData.swerve = Math.random() < Math.min(0.68, 0.10 + difficulty * 0.62);
         car.userData.swerveTimer = 0.7 + Math.random() * 1.4;
         car.userData.meta = pick;
         scene.add(car);
@@ -2295,9 +2465,9 @@
             car2.position.set(LANE_X[lane2], 0, -118 - Math.random() * 22);
             car2.userData.lane = lane2;
             car2.userData.targetX = LANE_X[lane2];
-            car2.userData.speedOffset = 0.34 + Math.random() * (0.30 + difficulty * 0.40);
+            car2.userData.speedOffset = 0.42 + Math.random() * (0.36 + difficulty * 0.45);
             car2.userData.passed = false;
-            car2.userData.swerve = Math.random() < Math.min(0.5, 0.03 + difficulty * 0.5);
+            car2.userData.swerve = Math.random() < Math.min(0.62, 0.08 + difficulty * 0.58);
             car2.userData.swerveTimer = 0.7 + Math.random() * 1.5;
             car2.userData.meta = pick2;
             scene.add(car2);
@@ -2306,7 +2476,7 @@
         }
 
         // Third car at higher difficulty (leaves one tight gap)
-        if (difficulty > 0.15 && Math.random() < Math.min(0.55, (difficulty - 0.1) * 0.7)) {
+        if (difficulty > 0.08 && Math.random() < Math.min(0.68, (difficulty - 0.04) * 0.85)) {
           const used = new Set(enemies.filter(e => e.position.z < -55).map(e => e.userData.lane));
           const freeLane = LANE_X.map((_, li) => li).find(l => !used.has(l));
           if (freeLane !== undefined) {
@@ -2315,9 +2485,9 @@
             car3.position.set(LANE_X[freeLane], 0, -150 - Math.random() * 18);
             car3.userData.lane = freeLane;
             car3.userData.targetX = LANE_X[freeLane];
-            car3.userData.speedOffset = 0.4 + Math.random() * (0.3 + difficulty * 0.35);
+            car3.userData.speedOffset = 0.46 + Math.random() * (0.34 + difficulty * 0.4);
             car3.userData.passed = false;
-            car3.userData.swerve = Math.random() < Math.min(0.4, difficulty * 0.45);
+            car3.userData.swerve = Math.random() < Math.min(0.52, 0.06 + difficulty * 0.5);
             car3.userData.swerveTimer = 0.9 + Math.random() * 1.4;
             car3.userData.meta = pick3;
             scene.add(car3);
@@ -2744,7 +2914,7 @@
 
       // ---------- Upgrades / Economy ----------
       const UPGRADE_MAX = 5;
-      const UPGRADE_BASE_COST = 100;
+      const UPGRADE_BASE_COST = 200000;
       function loadUpgrade(key) {
         const v = Number(localStorage.getItem(key) || 1);
         return Math.min(UPGRADE_MAX, Math.max(1, Math.floor(v)));
@@ -3033,7 +3203,7 @@
       function generateRaceMessage() {
         if (!friendsList.length) { showLevelToast('No racers available right now'); return; }
         const sender = friendsList[Math.floor(Math.random() * friendsList.length)];
-        raceMsg = { fromName: sender.name, fromId: sender.id, prize: 100 + Math.floor(Math.random() * 4) * 50 + Math.floor(level / 10) * 10, state: 'pending' };
+        raceMsg = { fromName: sender.name, fromId: sender.id, prize: 2000000 + Math.floor(Math.random() * 4) * 1000000 + Math.floor(level / 10) * 200000, state: 'pending' };
         saveRaceMsg();
         renderMessages();
       }
@@ -3118,13 +3288,13 @@
       renderMessages();
 
       // ---------- Personal accounts (each account saves everything separately on this device) ----------
-      const SAVE_KEYS = ['bmwCash', 'bmwUpEngine', 'bmwUpBrakes', 'bmwUpHandling', 'bmwOwnedCars', 'bmwSelectedCar', 'bmwLevel', 'bmwBestLevel', 'bmwTurboLane3dBest', 'bmwPlayerID', 'bmwFriends', 'bmwConvoyOn'];
+      const SAVE_KEYS = ['bmwCash', 'bmwUpEngine', 'bmwUpBrakes', 'bmwUpHandling', 'bmwOwnedCars', 'bmwSelectedCar', 'bmwLevel', 'bmwBestLevel', 'bmwTurboLane3dBest', 'bmwPlayerID', 'bmwFriends', 'bmwConvoyOn', 'bmwCustomColor'];
       function loadAccounts() { try { const a = JSON.parse(localStorage.getItem('bmwAccounts') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
       function saveAccounts(a) { localStorage.setItem('bmwAccounts', JSON.stringify(a)); }
       function loadAccountData() { try { return JSON.parse(localStorage.getItem('bmwAccountData') || '{}'); } catch (e) { return {}; } }
       function saveAccountData(d) { localStorage.setItem('bmwAccountData', JSON.stringify(d)); }
       function snapshotGlobals() { const o = {}; SAVE_KEYS.forEach(function (k) { const v = localStorage.getItem(k); if (v !== null) o[k] = v; }); return o; }
-      function applySlot(slot) { SAVE_KEYS.forEach(function (k) { if (slot && slot[k] !== undefined) localStorage.setItem(k, slot[k]); else localStorage.removeItem(k); }); }
+      function applySlot(slot) { SAVE_KEYS.forEach(function (k) { if (slot && slot[k] !== undefined) localStorage.setItem(k, slot[k]); else if (k !== 'bmwCustomColor') localStorage.removeItem(k); }); }
       function getActiveAccount() { return localStorage.getItem('bmwActiveAccount') || ''; }
       function isVipPlayer() {
         // HARDCODED VIP (code only, no in-game settings): account "adam" on Level 1000 only gets the gold VIP crown
@@ -3248,14 +3418,29 @@
         SAVE_KEYS.forEach(function (k) { const v = localStorage.getItem(k); if (v !== null) curGift[k] = v; });
         allDataGift[activeGift || '__guest'] = curGift;
         if (localStorage.getItem('bmwGift155_v1') !== '1') {
-          const bump = function (slot) { slot.bmwCash = String(Number(slot.bmwCash || 0) + 155); };
+          const bump = function (slot) { slot.bmwCash = String(Number(slot.bmwCash || 0) + (155 * 20000)); };
           Object.keys(allDataGift).forEach(function (key) { bump(allDataGift[key]); });
           saveAccountData(allDataGift);
           localStorage.setItem('bmwGift155_v1', '1');
           applySlot(allDataGift[activeGift || '__guest'] || {});
-          showLevelToast('🎁 +155 cash gift for everyone!');
+          showLevelToast('🎁 +$3,100,000 gift for everyone!');
         } else {
           saveAccountData(allDataGift);
+        }
+      } catch (e) {}
+
+      // One-time welcome bonus so the very-high prices are reachable (does not repeat)
+      try {
+        if (localStorage.getItem('bmwWelcomeBonus_v1') !== '1') {
+          const wbData = loadAccountData();
+          const wbActive = getActiveAccount();
+          const wbCur = {};
+          SAVE_KEYS.forEach(function (k) { const v = localStorage.getItem(k); if (v !== null) wbCur[k] = v; });
+          wbData[wbActive || '__guest'] = wbCur;
+          Object.keys(wbData).forEach(function (key) { wbData[key].bmwCash = String(Number(wbData[key].bmwCash || 0) + 50000000); });
+          saveAccountData(wbData);
+          localStorage.setItem('bmwWelcomeBonus_v1', '1');
+          if (wbData[wbActive || '__guest']) applySlot(wbData[wbActive || '__guest']);
         }
       } catch (e) {}
 
@@ -3497,6 +3682,7 @@
       let best = Number(localStorage.getItem('bmwTurboLane3dBest') || 0);
       let bestLevel = Math.min(MAX_LEVEL, Math.max(1, Number(localStorage.getItem(STORAGE_BEST_LEVEL) || 1)));
       let level = Math.min(MAX_LEVEL, Math.max(1, Number(localStorage.getItem(STORAGE_LEVEL) || 1)));
+      level = Math.min(level, bestLevel); // never start above your unlocked level
       let speed = 0;           // world speed units/sec
       let distance = 0;
       let levelDistance = 0;
@@ -3516,7 +3702,7 @@
       let garageParked = null;
       let indicatorDir = 0;
       let indicatorUntil = 0;
-      const PARK_BONUS = 150;
+      const PARK_BONUS = 3000000;
       let pendingNextLevel = level;
       let lastClearedLevel = level;
       // Load saved progress (coins, upgrades, cars, levels)
@@ -3533,7 +3719,7 @@
       }
 
       function levelBonus(lvl) {
-        return 50 + Math.floor(lvl * 2);
+        return 1000000 + Math.floor(lvl * 40000);
       }
 
       function updateLevelHud() {
@@ -3781,7 +3967,7 @@
             if (buildingCount % 2 === 0) zCursor -= 12;
           } else if (s.type === 'tree') {
             s.group.position.z = zCursor + 2;
-          } else if (s.type === 'parkbuilding' || s.type === 'trafficlight' || s.type === 'house' || s.type === 'personal' || s.type === 'person' || s.type === 'townsign') {
+          } else if (s.type === 'parkbuilding' || s.type === 'trafficlight' || s.type === 'house' || s.type === 'personal' || s.type === 'person' || s.type === 'townsign' || s.type === 'xmasTree') {
             // keep its recycled spacing
           } else {
             s.group.position.z = zCursor - 2;
@@ -3798,7 +3984,7 @@
         insideHouse = false;
         if (humanGroup) humanGroup.visible = false;
         if (parkHud) { parkHud.textContent = '\u{1F17F} Parking spot ahead'; parkHud.style.color = ''; }
-        if (trafficHud) trafficHud.textContent = '1890-2030';
+        if (trafficHud) trafficHud.textContent = '1890-2027';
       }
 
       function hideOverlays() {
@@ -3889,7 +4075,7 @@
           bestHud.textContent = String(best);
         }
         // Earn cash based on score (distance) for the attempt
-        const earned = Math.floor(score * 2 + distance * 0.015);
+        const earned = Math.floor(score * 40000 + distance * 300);
         cash += earned;
         localStorage.setItem('bmwCash', String(Math.floor(cash)));
         earnedCashEl.textContent = String(earned);
@@ -4224,10 +4410,10 @@
             const dzPark = Math.abs(sp.position.z - player.position.z);
             if (inSideLane && dzPark < 2.8 && isBrakeDown() && speed < 1.5) {
               sp.userData.counted = true;
-              cash += 150;
+              cash += 3000000;
               localStorage.setItem('bmwCash', String(Math.floor(cash)));
               refreshGarageUI();
-              showLevelToast('🅿️ Parked! +$150');
+              showLevelToast('🅿️ Parked! +$3,000,000');
               if (sp.userData.glowMat) sp.userData.glowMat.color.set(0x2fe07a);
             }
           }
@@ -4246,10 +4432,10 @@
           playerTargetX = garageParked.position.x - Math.sign(garageParked.position.x) * 2.2;
           if (!garageParked.userData.enterPaid && Math.abs(player.position.x - playerTargetX) < 0.4) {
             garageParked.userData.enterPaid = true;
-            cash += 50;
+            cash += 1000000;
             localStorage.setItem('bmwCash', String(Math.floor(cash)));
             refreshGarageUI();
-            showLevelToast('🅿 Parked in the parking building! +$50');
+            showLevelToast('🅿 Parked in the parking building! +$1,000,000');
           }
           if (isGasDown() || isReverseDown()) {
             garageParked = null;
@@ -4270,10 +4456,10 @@
           playerTargetX = sidewalkParked.position.x;
           if (!sidewalkParked.userData.parkPaid && Math.abs(player.position.x - sidewalkParked.position.x) < 0.25) {
             sidewalkParked.userData.parkPaid = true;
-            cash += 25;
+            cash += 500000;
             localStorage.setItem('bmwCash', String(Math.floor(cash)));
             refreshGarageUI();
-            showLevelToast('🅿 Parked on the sidewalk! +$25');
+            showLevelToast('🅿 Parked on the sidewalk! +$500,000');
           }
           if (isGasDown() || isReverseDown()) {
             sidewalkParked = null;
@@ -4288,6 +4474,17 @@
           m.green.color.set(ph < 6 ? 0x2bff88 : 0x0f2a1a);
           m.yellow.color.set(ph >= 6 && ph < 7.5 ? 0xffb020 : 0x2a2110);
           m.red.color.set(ph >= 7.5 ? 0xff2a2a : 0x2a1215);
+        }
+
+        // Falling Christmas snow (one-day season only)
+        if (christmasOn && xmasSnow) {
+          const arr = xmasSnow.geometry.attributes.position.array;
+          for (let i = 0; i < arr.length; i += 3) {
+            arr[i + 1] -= dt * 2.2;
+            arr[i] += Math.sin(performance.now() * 0.001 + i) * dt * 0.4;
+            if (arr[i + 1] < 0) arr[i + 1] = 22;
+          }
+          xmasSnow.geometry.attributes.position.needsUpdate = true;
         }
 
         // Move scenery
@@ -4418,9 +4615,9 @@
         if (spawnTimer <= 0) {
           if (speed > 4) spawnEnemy();
           // Easy at level 1, ramps to hard. (More cars, faster spawns.)
-          const difficulty = Math.min(1, Math.pow((level - 1) / 70, 0.85) + (score / 500));
-          const base = Math.max(0.14, 0.95 - difficulty * 0.72); // easy early, hectic later
-          spawnTimer = base + Math.random() * Math.max(0.05, 0.32 - difficulty * 0.24);
+          const difficulty = Math.min(1, Math.pow((level - 1) / 42, 0.85) + (score / 320) + 0.12);
+          const base = Math.max(0.07, 0.62 - difficulty * 0.48); // harder: denser traffic sooner
+          spawnTimer = base + Math.random() * Math.max(0.04, 0.24 - difficulty * 0.18);
         }
 
         // Move enemies and check collisions
@@ -4675,19 +4872,18 @@
       if (replayLevelBtn) replayLevelBtn.addEventListener('click', () => { initAudio(); startGame(lastClearedLevel); });
       if (garageFromCompleteBtn) garageFromCompleteBtn.addEventListener('click', () => { initAudio(); goToGarage(); });
       if (levelSelectNum) {
-        const applyLevelInput = (normalize = false) => {
-          const picked = parseInt(levelSelectNum.value, 10);
-          if (Number.isFinite(picked)) level = Math.min(MAX_LEVEL, Math.max(1, picked));
-          if (normalize) levelSelectNum.value = String(level);
+        // Level jumping cancelled: the number box is display-only. Levels unlock by clearing them in order.
+        const clampToUnlocked = () => {
+          level = Math.min(level, bestLevel);
+          levelSelectNum.value = String(level);
           updateLevelHud();
           if (startBtn) startBtn.textContent = 'Start Level ' + level;
           if (restartBtn) restartBtn.textContent = 'Retry Level ' + level;
-          if (levelGoalText) levelGoalText.textContent = 'Goal: drive ' + Math.round(levelGoal(level)) + 'm to clear this level. (Each level is a standalone run)';
-          if (prevLevelBtn) prevLevelBtn.disabled = level <= 1;
-          if (nextLevelBtn) nextLevelBtn.disabled = level >= MAX_LEVEL;
+          if (levelGoalText) levelGoalText.textContent = 'Goal: drive ' + Math.round(levelGoal(level)) + 'm to clear this level. (Each level is a standalone run · Highest unlocked: ' + bestLevel + ')';
         };
-        levelSelectNum.addEventListener('input', (e) => { e.stopPropagation(); applyLevelInput(false); });
-        levelSelectNum.addEventListener('change', (e) => { e.stopPropagation(); applyLevelInput(true); });
+        levelSelectNum.addEventListener('input', (e) => { e.stopPropagation(); clampToUnlocked(); });
+        levelSelectNum.addEventListener('change', (e) => { e.stopPropagation(); clampToUnlocked(); });
+        clampToUnlocked();
       }
       if (prevLevelBtn) prevLevelBtn.addEventListener('click', (e) => { e.stopPropagation(); level = Math.max(1, level - 1); updateLevelHud(); updateLevelSelectUI(); });
       if (nextLevelBtn) nextLevelBtn.addEventListener('click', (e) => { e.stopPropagation(); level = Math.min(MAX_LEVEL, level + 1); updateLevelHud(); updateLevelSelectUI(); });
