@@ -2023,23 +2023,7 @@
         });
         scene.add(player);
         playerLightParts = playerLightParts || { spots: [], cones: [] };
-        if (isVipPlayer()) {
-          // Gold VIP crown above the car (hardcoded VIP, crown only)
-          const crownCanvas = document.createElement('canvas');
-          crownCanvas.width = 256; crownCanvas.height = 128;
-          const cg = crownCanvas.getContext('2d');
-          cg.font = '92px Arial, sans-serif';
-          cg.textAlign = 'center';
-          cg.textBaseline = 'middle';
-          cg.fillText('👑', 128, 70);
-          const crown = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(crownCanvas), transparent: true, depthWrite: false }));
-          crown.scale.set(1.5, 0.75, 1);
-          crown.position.set(0, 2.35, 0);
-          player.add(crown);
-          player.userData.vipCrown = crown;
-        } else {
-          player.userData.vipCrown = null;
-        }
+        updateVipCrown();
       }
       buildPlayerCar();
 
@@ -3143,8 +3127,30 @@
       function applySlot(slot) { SAVE_KEYS.forEach(function (k) { if (slot && slot[k] !== undefined) localStorage.setItem(k, slot[k]); else localStorage.removeItem(k); }); }
       function getActiveAccount() { return localStorage.getItem('bmwActiveAccount') || ''; }
       function isVipPlayer() {
-        // HARDCODED VIP (code only, no in-game settings): account "adam" gets the gold VIP crown
-        return getActiveAccount().trim().toLowerCase() === 'adam';
+        // HARDCODED VIP (code only, no in-game settings): account "adam" on Level 1000 only gets the gold VIP crown
+        // NOTE: read the level from storage here - buildPlayerCar() runs before `let level` is initialized.
+        const currentLevel = Number(localStorage.getItem('bmwLevel') || 1);
+        return getActiveAccount().trim().toLowerCase() === 'adam' && currentLevel === 1000;
+      }
+      function updateVipCrown() {
+        if (!player) return;
+        const show = isVipPlayer();
+        if (!player.userData.vipCrown && show) {
+          const crownCanvas = document.createElement('canvas');
+          crownCanvas.width = 256; crownCanvas.height = 128;
+          const cg = crownCanvas.getContext('2d');
+          cg.font = '92px Arial, sans-serif';
+          cg.textAlign = 'center';
+          cg.textBaseline = 'middle';
+          cg.fillText('👑', 128, 70);
+          const crown = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(crownCanvas), transparent: true, depthWrite: false }));
+          crown.scale.set(1.5, 0.75, 1);
+          crown.position.set(0, 2.35, 0);
+          player.add(crown);
+          player.userData.vipCrown = crown;
+        } else if (player.userData.vipCrown) {
+          player.userData.vipCrown.visible = show;
+        }
       }
       function hashPass(name, pw) { let h = 5381; const s = name.toLowerCase() + ':' + pw; for (let i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; } return h.toString(36); }
       function refreshAccountUI() {
@@ -3820,6 +3826,7 @@
         resetGame();
         state = 'playing';
         hideOverlays();
+        updateVipCrown();
         showLevelToast('Level ' + level + ' — go!');
       }
 
