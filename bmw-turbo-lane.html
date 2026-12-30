@@ -1689,9 +1689,10 @@
         const s = Object.assign({
           length: 4.5, width: 1.92, height: 0.56, cabinHeight: 0.52, cabinLength: 1.85,
           cabinY: 1.06, cabinZ: -0.18, hoodLength: 1.25, trunkLength: 1.0,
-          ride: 0, wheelRadius: 0.36, wheelWidth: 0.30, glassTint: 0xbfdfff,
+          ride: 0, wheelRadius: 0.38, wheelWidth: 0.30, glassTint: 0xbfdfff,
           chrome: 0xd4dbe5, trim: 0x171a1f, headlight: 0xf6fbff, tailLight: 0xff2f3a,
-          roofCurve: 0.12, oldFashioned: false, futuristic: false
+          roofCurve: 0.12, oldFashioned: false, futuristic: false,
+          bodyType: 'sedan', grilleStyle: 'kidney'
         }, style || {});
 
         const L = s.length, W = s.width;
@@ -1770,17 +1771,37 @@
           return g;
         }
 
-        // ===== Main body shell =====
+        // ===== Main body shell (silhouette varies by body type) =====
         const bodyShape = new THREE.Shape();
         bodyShape.moveTo(rearZ + 0.10, bottomY + 0.04);
         bodyShape.lineTo(frontZ - 0.10, bottomY + 0.03);
-        bodyShape.quadraticCurveTo(frontZ + 0.06, bottomY + 0.08, frontZ + 0.02, bottomY + 0.22);
-        bodyShape.lineTo(frontZ - 0.01, noseY + 0.02);
-        bodyShape.quadraticCurveTo(frontZ - 0.18, noseY + 0.10, L * 0.28, topY - 0.03);
-        bodyShape.lineTo(windBaseZ + 0.08, deckY);
-        bodyShape.lineTo(-L * 0.28, deckY - 0.01);
-        bodyShape.quadraticCurveTo(rearZ + 0.20, deckY - 0.02, rearZ + 0.04, topY - 0.14);
-        bodyShape.lineTo(rearZ - 0.02, bottomY + 0.24);
+        // rounded wedge nose (real cars slope gently down to the bumper)
+        bodyShape.quadraticCurveTo(frontZ + 0.07, bottomY + 0.10, frontZ + 0.02, bottomY + 0.26);
+        bodyShape.quadraticCurveTo(frontZ - 0.10, noseY + 0.06, frontZ - 0.30, noseY + 0.10);
+        // long sculpted hood rising to the windshield
+        bodyShape.quadraticCurveTo(L * 0.30, topY - 0.05, windBaseZ + 0.08, deckY);
+        if (s.bodyType === 'wagon') {
+          // long flat roofline all the way to a vertical tailgate
+          bodyShape.lineTo(-L * 0.44, deckY + 0.02);
+          bodyShape.quadraticCurveTo(rearZ + 0.10, deckY - 0.02, rearZ + 0.03, topY - 0.16);
+          bodyShape.lineTo(rearZ - 0.01, bottomY + 0.26);
+        } else if (s.bodyType === 'hatch') {
+          // short deck with a steep fastback hatch
+          bodyShape.quadraticCurveTo(-L * 0.30, deckY + 0.02, -L * 0.40, topY - 0.10);
+          bodyShape.quadraticCurveTo(rearZ + 0.14, topY - 0.20, rearZ + 0.03, topY - 0.24);
+          bodyShape.lineTo(rearZ - 0.02, bottomY + 0.26);
+        } else if (s.bodyType === 'coupe') {
+          // short deck, sleek fastback slope
+          bodyShape.lineTo(-L * 0.26, deckY - 0.01);
+          bodyShape.quadraticCurveTo(-L * 0.40, deckY - 0.10, rearZ + 0.16, deckY - 0.16);
+          bodyShape.quadraticCurveTo(rearZ + 0.04, deckY - 0.20, rearZ + 0.02, topY - 0.22);
+          bodyShape.lineTo(rearZ - 0.02, bottomY + 0.26);
+        } else {
+          // sedan: separate short trunk deck
+          bodyShape.lineTo(-L * 0.28, deckY - 0.01);
+          bodyShape.quadraticCurveTo(rearZ + 0.20, deckY - 0.02, rearZ + 0.04, topY - 0.14);
+          bodyShape.lineTo(rearZ - 0.02, bottomY + 0.24);
+        }
         bodyShape.quadraticCurveTo(rearZ + 0.01, bottomY + 0.06, rearZ + 0.10, bottomY + 0.04);
         extrudedSideProfile(bodyShape, W - 0.04, paint, 0.075, 0.06, 28);
 
@@ -1802,12 +1823,22 @@
           });
         });
 
-        // ===== Cabin / greenhouse =====
+        // ===== Cabin / greenhouse (shape varies by body type) =====
+        const isWagon = s.bodyType === 'wagon';
+        const isHatch = s.bodyType === 'hatch';
+        const rearEndZ = isWagon ? -L * 0.47 : rearGlassBaseZ;
         const cabinShape = new THREE.Shape();
         cabinShape.moveTo(windBaseZ, cabinBottomY);
         cabinShape.quadraticCurveTo((windBaseZ + roofFrontZ) / 2 + 0.04, cabinBottomY + (roofY - cabinBottomY) * 0.60, roofFrontZ, roofY - 0.07);
         cabinShape.quadraticCurveTo((roofFrontZ + roofRearZ) / 2, roofY + 0.04, roofRearZ, roofY - 0.05);
-        cabinShape.quadraticCurveTo((roofRearZ + rearGlassBaseZ) / 2 - 0.04, cabinBottomY + (roofY - cabinBottomY) * 0.55, rearGlassBaseZ, cabinBottomY + 0.02);
+        if (isWagon) {
+          cabinShape.lineTo(-L * 0.44, roofY - 0.08);
+          cabinShape.quadraticCurveTo(rearEndZ + 0.04, roofY - 0.35, rearEndZ + 0.02, cabinBottomY + 0.10);
+        } else if (isHatch) {
+          cabinShape.quadraticCurveTo((roofRearZ + rearGlassBaseZ) / 2 - 0.02, cabinBottomY + (roofY - cabinBottomY) * 0.5, rearGlassBaseZ, cabinBottomY + 0.06);
+        } else {
+          cabinShape.quadraticCurveTo((roofRearZ + rearGlassBaseZ) / 2 - 0.04, cabinBottomY + (roofY - cabinBottomY) * 0.55, rearGlassBaseZ, cabinBottomY + 0.02);
+        }
         cabinShape.lineTo(windBaseZ, cabinBottomY);
         extrudedSideProfile(cabinShape, W - 0.42, glassSolid, 0.05, 0.04, 20);
 
@@ -1815,9 +1846,16 @@
         const roofShape = new THREE.Shape();
         roofShape.moveTo(roofFrontZ + 0.08, roofY - 0.11);
         roofShape.quadraticCurveTo((roofFrontZ + roofRearZ)/2, roofY + 0.03, roofRearZ + 0.06, roofY - 0.08);
-        roofShape.quadraticCurveTo(roofRearZ - 0.04, roofY - 0.20, rearGlassBaseZ + 0.16, roofY - 0.34);
-        roofShape.lineTo(rearGlassBaseZ + 0.26, roofY - 0.28);
-        roofShape.quadraticCurveTo(roofRearZ + 0.04, roofY - 0.11, roofRearZ + 0.10, roofY - 0.10);
+        if (isWagon) {
+          roofShape.lineTo(-L * 0.43, roofY - 0.10);
+          roofShape.quadraticCurveTo(rearEndZ + 0.06, roofY - 0.30, rearEndZ + 0.16, roofY - 0.36);
+          roofShape.lineTo(rearEndZ + 0.26, roofY - 0.28);
+          roofShape.quadraticCurveTo(-L * 0.20, roofY - 0.10, -L * 0.05, roofY - 0.10);
+        } else {
+          roofShape.quadraticCurveTo(roofRearZ - 0.04, roofY - 0.20, rearGlassBaseZ + 0.16, roofY - 0.34);
+          roofShape.lineTo(rearGlassBaseZ + 0.26, roofY - 0.28);
+          roofShape.quadraticCurveTo(roofRearZ + 0.04, roofY - 0.11, roofRearZ + 0.10, roofY - 0.10);
+        }
         roofShape.quadraticCurveTo((roofFrontZ + roofRearZ)/2 + 0.02, roofY - 0.01, roofFrontZ + 0.12, roofY - 0.12);
         roofShape.lineTo(roofFrontZ + 0.08, roofY - 0.11);
         extrudedSideProfile(roofShape, W - 0.36, paint, 0.035, 0.03, 18);
@@ -1860,24 +1898,44 @@
         // splitter
         box(W * 0.84, 0.04, 0.22, blackGloss, 0, bottomY + 0.01, frontFaceZ + 0.04);
 
-        // kidney grilles
-        const grilleY = bottomY + 0.30; // tall M4-style grille
-        [-1,1].forEach(sign => {
-          const surround = noShadow(addMesh(new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.018, 10, 28), blackGloss), sign*0.20, grilleY, frontFaceZ + 0.02, -0.08, 0, 0));
-          surround.scale.set(0.98, 1.4, 1);
-          const kidney = noShadow(addMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.05,24), blackGloss), sign*0.20, grilleY, frontFaceZ + 0.0, Math.PI/2, 0, 0));
-          kidney.scale.set(1,1,1.65); // tall vertical kidney
-          for (let i=-2;i<=2;i++) {
-            noShadow(box(0.022, 0.42, 0.012, darkChrome, sign*0.20 + i*0.045, grilleY, frontFaceZ + 0.04, -0.08, 0, 0));
+        // Brand-style grilles: BMW twin kidney / Mercedes diamond mesh / Audi honeycomb
+        const grilleY = bottomY + 0.30;
+        if (s.grilleStyle === 'diamond') {
+          noShadow(box(0.92, 0.34, 0.05, blackGloss, 0, grilleY, frontFaceZ + 0.02, -0.08, 0, 0));
+          noShadow(box(0.98, 0.39, 0.02, chromeMat, 0, grilleY, frontFaceZ + 0.01, -0.08, 0, 0));
+          for (let i = -4; i <= 4; i++) {
+            noShadow(box(0.016, 0.30, 0.015, chromeMat, i * 0.10, grilleY, frontFaceZ + 0.05, -0.08, 0, 0.6));
+            noShadow(box(0.30, 0.016, 0.015, chromeMat, 0, grilleY + i * 0.055, frontFaceZ + 0.052, -0.08, 0, 0));
           }
-          if (sign > 0) {
-            // tiny M badge on the right kidney, like the M4 in the photo
-            [0x5ecbff, 0x1c4fb4, 0xff2d55].forEach(function (c, i) {
-              noShadow(box(0.022, 0.035, 0.01, new THREE.MeshBasicMaterial({ color: c }), 0.26 + i * 0.028, grilleY + 0.13, frontFaceZ + 0.05, -0.08, 0, 0.35));
-            });
+          addRoundel(0, grilleY + 0.02, frontFaceZ + 0.06, 0, 1.1);
+        } else if (s.grilleStyle === 'honeycomb') {
+          noShadow(box(1.15, 0.30, 0.05, blackGloss, 0, grilleY, frontFaceZ + 0.02, -0.08, 0, 0));
+          noShadow(box(1.20, 0.35, 0.02, chromeMat, 0, grilleY, frontFaceZ + 0.01, -0.08, 0, 0));
+          for (let rr = -1; rr <= 1; rr++) {
+            for (let cc = -5; cc <= 5; cc++) {
+              const cell = noShadow(addMesh(new THREE.Mesh(new THREE.CircleGeometry(0.045, 6), darkChrome), cc * 0.105 + (rr % 2 ? 0.05 : 0), grilleY + rr * 0.095, frontFaceZ + 0.05, -0.08, 0, 0));
+            }
           }
-        });
-        noShadow(box(0.05, 0.44, 0.04, paint, 0, grilleY, frontFaceZ + 0.005, -0.08, 0, 0));
+          addRoundel(0, grilleY + 0.02, frontFaceZ + 0.06, 0, 0.8);
+        } else {
+          // twin kidney grilles (BMW)
+          [-1,1].forEach(sign => {
+            const surround = noShadow(addMesh(new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.018, 10, 28), blackGloss), sign*0.20, grilleY, frontFaceZ + 0.02, -0.08, 0, 0));
+            surround.scale.set(0.98, 1.4, 1);
+            const kidney = noShadow(addMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.05,24), blackGloss), sign*0.20, grilleY, frontFaceZ + 0.0, Math.PI/2, 0, 0));
+            kidney.scale.set(1,1,1.65); // tall vertical kidney
+            for (let i=-2;i<=2;i++) {
+              noShadow(box(0.022, 0.42, 0.012, darkChrome, sign*0.20 + i*0.045, grilleY, frontFaceZ + 0.04, -0.08, 0, 0));
+            }
+            if (sign > 0) {
+              // tiny M badge on the right kidney, like the M4 in the photo
+              [0x5ecbff, 0x1c4fb4, 0xff2d55].forEach(function (c, i) {
+                noShadow(box(0.022, 0.035, 0.01, new THREE.MeshBasicMaterial({ color: c }), 0.26 + i * 0.028, grilleY + 0.13, frontFaceZ + 0.05, -0.08, 0, 0.35));
+              });
+            }
+          });
+          noShadow(box(0.05, 0.44, 0.04, paint, 0, grilleY, frontFaceZ + 0.005, -0.08, 0, 0));
+        }
 
         // hood lines / power dome
         box(W * 0.34, 0.03, L * 0.34, paintSoft, 0, topY + 0.03, L * 0.30, 0.10, 0, 0);
@@ -2000,15 +2058,15 @@
           });
         });
 
-        // ===== Wheels (realistic multi-spoke BMW style) =====
+        // ===== Wheels (real multi-spoke alloys filling the arches, like the reference cars) =====
         const wheelX = W / 2 - 0.10;
-        const tireGeo = new THREE.TorusGeometry(wheelR * 0.78, s.wheelWidth * 0.34, 14, 28);
-        const treadGeo = new THREE.CylinderGeometry(wheelR * 0.78, wheelR * 0.78, s.wheelWidth * 0.58, 28);
-        const rimOuter = new THREE.CylinderGeometry(wheelR * 0.62, wheelR * 0.62, 0.06, 28);
-        const rimInner = new THREE.CylinderGeometry(wheelR * 0.56, wheelR * 0.56, 0.07, 28);
+        const tireGeo = new THREE.TorusGeometry(wheelR * 0.82, s.wheelWidth * 0.36, 14, 28);
+        const treadGeo = new THREE.CylinderGeometry(wheelR * 0.82, wheelR * 0.82, s.wheelWidth * 0.60, 28);
+        const rimOuter = new THREE.CylinderGeometry(wheelR * 0.72, wheelR * 0.72, 0.06, 28);
+        const rimInner = new THREE.CylinderGeometry(wheelR * 0.66, wheelR * 0.66, 0.07, 28);
         const hubGeo = new THREE.CylinderGeometry(wheelR * 0.18, wheelR * 0.22, 0.08, 20);
-        const discGeo = new THREE.CylinderGeometry(wheelR * 0.50, wheelR * 0.50, 0.025, 28);
-        const spokeGeo = new THREE.BoxGeometry(0.055, wheelR * 0.50, 0.10);
+        const discGeo = new THREE.CylinderGeometry(wheelR * 0.54, wheelR * 0.54, 0.025, 28);
+        const spokeGeo = new THREE.BoxGeometry(0.05, wheelR * 0.62, 0.09);
 
         car.userData.wheels = [];
         [[-1, wheelZ], [1, wheelZ], [-1, -wheelZ], [1, -wheelZ]].forEach(([sign, wz]) => {
@@ -2026,17 +2084,17 @@
           // rim
           addMesh(new THREE.Mesh(rimOuter, rimMat), sign*0.065, 0, 0, 0,0,Math.PI/2, wg);
           addMesh(new THREE.Mesh(rimInner, rimDark), sign*0.055, 0, 0, 0,0,Math.PI/2, wg);
-          // spokes (BMW-style multi spoke / Y)
-          const spokeCount = isPlayer ? 10 : 7;
+          // fine multi-spokes (like the reference diecast wheels)
+          const spokeCount = isPlayer ? 12 : 10;
           for (let i=0; i<spokeCount; i++) {
             const a = (i / spokeCount) * Math.PI * 2;
             const pivot = new THREE.Group();
             pivot.rotation.x = a;
             wg.add(pivot);
-            addMesh(new THREE.Mesh(spokeGeo, rimMat), sign*0.07, wheelR*0.28, 0, 0,0, 0.12, pivot);
+            addMesh(new THREE.Mesh(spokeGeo, rimMat), sign*0.07, wheelR*0.36, 0, 0,0, 0.12, pivot);
             if (isPlayer && i % 2 === 0) {
               const p2 = new THREE.Group(); p2.rotation.x = a + 0.10; wg.add(p2);
-              noShadow(addMesh(new THREE.Mesh(new THREE.BoxGeometry(0.04, wheelR*0.44, 0.06), rimMat), sign*0.072, wheelR*0.26, 0, 0,0,0.16, p2));
+              noShadow(addMesh(new THREE.Mesh(new THREE.BoxGeometry(0.038, wheelR*0.56, 0.055), rimMat), sign*0.072, wheelR*0.33, 0, 0,0,0.16, p2));
             }
           }
           // hub
@@ -2081,16 +2139,16 @@
 
       // ---------- Player / Garage car selection ----------
       const CAR_OPTIONS = [
-        { id: 'm3blue', name: 'BMW M3 Blue', bodyColor: 0x0f62ff, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 0 },
-        { id: 'm4white', name: 'BMW M4 White', bodyColor: 0xe6e7ea, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 600000000 },
-        { id: 'm5black', name: 'BMW M5 Black', bodyColor: 0x17191d, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 1200000000 },
-        { id: 'm4red', name: 'BMW M4 Red', bodyColor: 0xc62828, stripeColors: [0x111318, 0x2b4fa3, 0x5ecbff], price: 1800000000 },
-        { id: 'm4green', name: 'BMW M4 Green', bodyColor: 0x1a8f4a, stripeColors: [0xe6e7ea, 0x111318, 0xffc21c], price: 900000000 },
-        { id: 'm4orange', name: 'BMW M4 Orange', bodyColor: 0xf27b1d, stripeColors: [0x111318, 0xe6e7ea, 0x0f62ff], price: 1500000000 },
-        { id: 'm4purple', name: 'BMW M4 Purple', bodyColor: 0x7a2fd0, stripeColors: [0xe6e7ea, 0x111318, 0xff2d95], price: 2100000000 },
-        { id: 'm4gold', name: 'BMW M4 Gold', bodyColor: 0xd4a017, stripeColors: [0x111318, 0x8a2f3f, 0xe6e7ea], price: 2600000000 },
-        { id: 'm5silver', name: 'BMW M5 Silver', bodyColor: 0xb9c2cc, stripeColors: [0x0f62ff, 0x2b4fa3, 0xff2d55], price: 3000000000 },
-        { id: 'm8pink', name: 'BMW M8 Pink', bodyColor: 0xff2d95, stripeColors: [0xe6e7ea, 0x111318, 0x0f62ff], price: 3600000000 }
+        { id: 'm3blue', name: 'BMW M3 Blue', bodyColor: 0x0f62ff, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 0, style: { bodyType: 'sedan', grilleStyle: 'kidney', wheelRadius: 0.38 } },
+        { id: 'm4white', name: 'BMW M4 White', bodyColor: 0xe6e7ea, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 600000000, style: { bodyType: 'coupe', grilleStyle: 'kidney', wheelRadius: 0.39 } },
+        { id: 'm5black', name: 'BMW M5 Black', bodyColor: 0x17191d, stripeColors: [0x5ecbff, 0x2b4fa3, 0xff4b5c], price: 1200000000, style: { bodyType: 'sedan', grilleStyle: 'kidney', wheelRadius: 0.39 } },
+        { id: 'm4red', name: 'BMW M4 Red', bodyColor: 0xc62828, stripeColors: [0x111318, 0x2b4fa3, 0x5ecbff], price: 1800000000, style: { bodyType: 'hatch', grilleStyle: 'kidney', wheelRadius: 0.37 } },
+        { id: 'm4green', name: 'BMW M4 Green', bodyColor: 0x1a8f4a, stripeColors: [0xe6e7ea, 0x111318, 0xffc21c], price: 900000000, style: { bodyType: 'coupe', grilleStyle: 'kidney', wheelRadius: 0.39 } },
+        { id: 'm4orange', name: 'BMW M4 Orange', bodyColor: 0xf27b1d, stripeColors: [0x111318, 0xe6e7ea, 0x0f62ff], price: 1500000000, style: { bodyType: 'sedan', grilleStyle: 'diamond', wheelRadius: 0.38 } },
+        { id: 'm4purple', name: 'BMW M4 Purple', bodyColor: 0x7a2fd0, stripeColors: [0xe6e7ea, 0x111318, 0xff2d95], price: 2100000000, style: { bodyType: 'sedan', grilleStyle: 'kidney', wheelRadius: 0.38 } },
+        { id: 'm4gold', name: 'BMW M4 Gold', bodyColor: 0xd4a017, stripeColors: [0x111318, 0x8a2f3f, 0xe6e7ea], price: 2600000000, style: { bodyType: 'wagon', grilleStyle: 'honeycomb', wheelRadius: 0.39 } },
+        { id: 'm5silver', name: 'BMW M5 Silver', bodyColor: 0xb9c2cc, stripeColors: [0x0f62ff, 0x2b4fa3, 0xff2d55], price: 3000000000, style: { bodyType: 'sedan', grilleStyle: 'kidney', wheelRadius: 0.39 } },
+        { id: 'm8pink', name: 'BMW M8 Pink', bodyColor: 0xff2d95, stripeColors: [0xe6e7ea, 0x111318, 0x0f62ff], price: 3600000000, style: { bodyType: 'coupe', grilleStyle: 'kidney', wheelRadius: 0.39 } }
       ];
       // Unlimited awardable cars: colors are generated from a virtually infinite pool of 2×10^53 shades
       const COLOR_POOL_TOTAL = '2×10^53';
@@ -2144,7 +2202,7 @@
         const def = getSelectedCarDef();
         const customHex = Number(localStorage.getItem('bmwCustomColor') || NaN);
         const paintColor = Number.isFinite(customHex) ? customHex : def.bodyColor;
-        player = makeBMWCar({ bodyColor: paintColor, isPlayer: true, stripeColors: def.stripeColors });
+        player = makeBMWCar({ bodyColor: paintColor, isPlayer: true, stripeColors: def.stripeColors, style: def.style || null });
         player.position.set(LANE_X[2], 0, 3.5);
         player.rotation.set(0, Math.PI, 0);
         // Headlight beams (toggled with Q / LIGHT button)
@@ -2393,9 +2451,14 @@
       addModel('Classic 1930', 1930, 1950, { length:4.3, width:1.85, height:0.58, cabinHeight:0.6, cabinLength:1.7, cabinY:1.06, cabinZ:-0.2, hoodLength:1.4, trunkLength:1.0, wheelRadius:0.38, wheelWidth:0.26, chrome:0xd8d8d8, oldFashioned:true }, 2);
       addModel('Postwar 1950', 1950, 1970, { length:4.5, width:1.95, height:0.56, cabinHeight:0.55, cabinLength:1.8, cabinY:1.06, cabinZ:-0.2, hoodLength:1.3, trunkLength:1.1, wheelRadius:0.36, wheelWidth:0.28, chrome:0xd0d6de }, 2);
       addModel('Wedge 1970', 1970, 1990, { length:4.2, width:1.85, height:0.5, cabinHeight:0.5, cabinLength:1.6, cabinY:1.0, cabinZ:-0.15, hoodLength:1.2, trunkLength:0.9, wheelRadius:0.34, wheelWidth:0.28, glassTint:0xaed8ff }, 2);
-      addModel('Modern 1990', 1990, 2010, { length:4.2, width:1.9, height:0.55, cabinHeight:0.52, cabinLength:1.8, cabinY:1.06, cabinZ:-0.2, hoodLength:1.2, trunkLength:0.9, wheelRadius:0.35, wheelWidth:0.28 }, 3);
-      addModel('Aero 2010', 2010, 2025, { length:4.3, width:1.95, height:0.52, cabinHeight:0.5, cabinLength:1.7, cabinY:1.04, cabinZ:-0.18, hoodLength:1.25, trunkLength:0.95, wheelRadius:0.36, wheelWidth:0.3, glassTint:0x9fd7ff }, 3);
-      addModel('Concept 2027', 2025, 2028, { length:4.4, width:2.0, height:0.48, cabinHeight:0.46, cabinLength:1.6, cabinY:1.0, cabinZ:-0.1, hoodLength:1.2, trunkLength:1.0, wheelRadius:0.37, wheelWidth:0.32, glassTint:0x8fd3ff, chrome:0xbfefff, futuristic:true }, 3);
+      addModel('Modern 1990', 1990, 2010, { length:4.2, width:1.9, height:0.55, cabinHeight:0.52, cabinLength:1.8, cabinY:1.06, cabinZ:-0.2, hoodLength:1.2, trunkLength:0.9, wheelRadius:0.36, wheelWidth:0.28 }, 3);
+      addModel('Aero 2010', 2010, 2025, { length:4.3, width:1.95, height:0.52, cabinHeight:0.5, cabinLength:1.7, cabinY:1.04, cabinZ:-0.18, hoodLength:1.25, trunkLength:0.95, wheelRadius:0.38, wheelWidth:0.3, glassTint:0x9fd7ff }, 3);
+      addModel('Concept 2027', 2025, 2028, { length:4.4, width:2.0, height:0.48, cabinHeight:0.44, cabinLength:1.6, cabinY:1.0, cabinZ:-0.1, hoodLength:1.2, trunkLength:1.0, wheelRadius:0.38, wheelWidth:0.32, glassTint:0x8fd3ff, chrome:0xbfefff, futuristic:true }, 3);
+      // Real-car reference shapes: wagon, hatchback and diamond-grille sedan
+      addModel('Wagon Avant', 2012, 2027, { bodyType:'wagon', grilleStyle:'honeycomb', length:4.7, width:1.95, height:0.56, cabinHeight:0.5, cabinLength:2.4, cabinY:1.06, cabinZ:-0.45, hoodLength:1.35, trunkLength:1.5, wheelRadius:0.39, wheelWidth:0.30 }, 3);
+      addModel('Hatchback GTI', 2008, 2027, { bodyType:'hatch', length:4.15, width:1.85, height:0.58, cabinHeight:0.54, cabinLength:1.7, cabinY:1.08, cabinZ:-0.25, hoodLength:1.15, trunkLength:0.8, wheelRadius:0.37, wheelWidth:0.28 }, 3);
+      addModel('Diamond Sedan', 2015, 2027, { bodyType:'sedan', grilleStyle:'diamond', length:4.65, width:1.92, height:0.54, cabinHeight:0.5, cabinLength:1.85, cabinY:1.05, cabinZ:-0.2, hoodLength:1.3, trunkLength:1.05, wheelRadius:0.38, wheelWidth:0.3 }, 3);
+      addModel('Coupe M', 2018, 2027, { bodyType:'coupe', length:4.5, width:1.95, height:0.52, cabinHeight:0.46, cabinLength:1.6, cabinY:1.02, cabinZ:-0.12, hoodLength:1.3, trunkLength:0.9, wheelRadius:0.39, wheelWidth:0.31 }, 3);
       // Expand into many named variants (gives 13,000,000,000+ "cars" by ID range conceptually; we sample from a large catalog)
       const CAR_CATALOG = [];
       for (let year = 1890; year <= 2030; year++) {
