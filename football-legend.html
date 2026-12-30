@@ -76,20 +76,84 @@
     background:rgba(4,20,12,.74);padding:12px;
   }
   .menu-panel{
-    width:min(780px,96vw);max-height:94vh;overflow:auto;background:#102b20ee;border:1px solid #ffffff33;
-    border-radius:20px;padding:18px 20px;text-align:start;
+    width:min(940px,97vw);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#0d2138f2,#102b20f2);
+    border:1px solid #ffffff33;border-radius:20px;padding:16px 20px 20px;text-align:start;
   }
-  .menu-panel h2{margin:2px 0 4px;color:#ffd84a;font-size:clamp(20px,4vw,28px);text-align:center}
-  .menu-panel h3{margin:14px 0 8px;font-size:17px}
-  .menu-sub{text-align:center;opacity:.9;margin:0}
-  .teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
-  .chip{
-    display:flex;align-items:center;gap:8px;background:#ffffff14;border:2px solid transparent;
-    border-radius:12px;padding:9px 11px;cursor:pointer;font-size:15px;font-weight:bold;color:#fff;
+  .menu-panel h3{margin:16px 0 8px;font-size:17px;color:#ffd84a}
+  /* VS team selector bar */
+  .vs-bar{display:flex;align-items:center;gap:8px;direction:ltr}
+  .vs-arrow{
+    background:transparent;box-shadow:none;color:#ffd84a;font-size:44px;line-height:1;padding:4px 2px;
+    text-shadow:0 2px 0 #00000088;
   }
-  .chip:hover{background:#ffffff26}
-  .chip.selected{border-color:#ffd84a;background:#ffd84a26}
-  .chip .dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff;flex:0 0 auto}
+  .vs-arrow:hover{color:#fff}
+  .plate{
+    flex:1;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;cursor:pointer;
+    box-shadow:inset 0 -4px 0 #00000044,0 4px 14px #00000066;min-width:0;
+  }
+  .plate .shield{
+    flex:0 0 auto;width:52px;height:58px;display:grid;place-items:center;background:#fff;color:#c8102e;
+    font-size:26px;font-weight:bold;
+    clip-path:polygon(50% 0,100% 14%,100% 56%,50% 100%,0 56%,0 14%);
+  }
+  .plate-name{font-size:clamp(18px,3.4vw,27px);font-weight:bold;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plate-sub{font-size:12px;opacity:.85}
+  .vs-mid{
+    background:#000000aa;border:1px solid #ffffff33;border-radius:12px;padding:8px 10px;text-align:center;
+    font-size:12px;font-weight:bold;letter-spacing:1px;direction:ltr;flex:0 0 auto;
+  }
+  .vs-mid div{font-size:11px;letter-spacing:0;direction:rtl;color:#ffd84a}
+  /* squad / formation view */
+  .squad-wrap{display:flex;gap:12px;margin-top:14px;align-items:flex-start;direction:ltr}
+  .pitch-wrap{position:relative;flex:1;min-width:0}
+  .formation-badge{
+    position:absolute;top:8px;inset-inline-start:8px;z-index:3;background:#000000aa;color:#fff;
+    border-radius:9px;padding:4px 12px;font-weight:bold;direction:ltr;border:1px solid #ffffff44;
+  }
+  .pitch-card{
+    position:relative;aspect-ratio:4/3.05;border-radius:12px;overflow:hidden;
+    background:repeating-linear-gradient(90deg,#2e9e4f 0 36px,#268344 36px 72px);
+    box-shadow:inset 0 0 0 3px #ffffff22,0 8px 24px #00000088;
+  }
+  .pitch-inner{position:absolute;inset:14px;border:2px solid #ffffffcc;border-radius:4px;pointer-events:none}
+  .pitch-mid{position:absolute;left:14px;right:14px;top:50%;height:2px;background:#ffffffcc;pointer-events:none}
+  .pitch-circle{
+    position:absolute;width:74px;height:74px;border:2px solid #ffffffcc;border-radius:50%;
+    top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;
+  }
+  .pitch-box{position:absolute;left:50%;transform:translateX(-50%);width:46%;height:17%;border:2px solid #ffffffcc;pointer-events:none}
+  .pitch-box.top{top:14px;border-bottom:none}
+  .pitch-box.bottom{bottom:14px;border-top:none}
+  #pitchSquad{position:absolute;inset:0}
+  .pcard{position:absolute;width:62px;transform:translate(-50%,-50%);text-align:center;z-index:2}
+  .fav{
+    display:grid;place-items:center;border-radius:10px 10px 0 0;border:1px solid #00000099;border-bottom:none;
+    background:radial-gradient(circle at 50% 28%,#46304a,#171021 72%);color:#fff;
+  }
+  .pcard .fav{height:46px;font-size:32px}
+  .kitbar{height:11px;border:1px solid #00000066;border-top:none}
+  .pname{background:#fff;color:#14202a;border-radius:6px;font-size:11px;font-weight:bold;margin-top:2px;padding:1px 0;direction:ltr}
+  .side-cards{flex:0 0 196px;display:flex;flex-direction:column;gap:12px}
+  .side-title{background:linear-gradient(180deg,#b02a3c,#7d1626);text-align:center;border-radius:9px;padding:5px;font-weight:bold;letter-spacing:1px}
+  .coach-card{background:#0b0f16dd;border:1px solid #ffffff33;border-radius:12px;padding:8px;text-align:center}
+  .coach-card .fav{height:92px;font-size:62px;border-radius:10px}
+  .coach-card .pname{margin-top:6px}
+  .mini-row{display:flex;gap:6px;background:#0b0f16dd;border:1px solid #ffffff33;border-radius:12px;padding:8px}
+  .minicard{flex:1;text-align:center;min-width:0}
+  .minicard .fav{height:52px;font-size:34px}
+  .subs-wrap{margin-top:12px;background:#0b0f16cc;border:1px solid #ffffff33;border-radius:14px;padding:10px 12px 12px}
+  .subs-title{text-align:center;color:#ffd84a;font-weight:bold;letter-spacing:1px;font-size:14px;margin-bottom:8px;direction:ltr}
+  .subs{display:flex;gap:8px}
+  .subs .minicard{flex:1}
+  @media (max-width:720px){
+    .squad-wrap{flex-direction:column}
+    .side-cards{flex-direction:row;width:100%}
+    .side-cards>div{flex:1}
+    .pcard{width:47px}
+    .pcard .fav{height:36px;font-size:24px}
+    .plate .shield{width:42px;height:48px;font-size:21px}
+    .vs-arrow{font-size:34px}
+  }
   .menu-actions{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
   .menu-actions .secondary,.secondary{background:#ffffff26;color:#fff;box-shadow:0 4px 0 #00000055}
   table.league{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -137,16 +201,51 @@
 
 <div class="menu" id="teamMenu">
   <div class="menu-panel">
-    <h2>🇪🇬 الدوري المصري — اختر الفريقين</h2>
-    <p class="menu-sub">اختر فريقك أولًا ثم فريق الخصم وبعدها ابدأ المباراة. النتيجة تُحفظ في جدول الدوري على هذا الجهاز.</p>
-    <h3>🟡 فريقك: <span id="pickYour">الأهلي</span></h3>
-    <div class="teams" id="yourTeams"></div>
-    <h3>🔴 الخصم: <span id="pickOpp">الزمالك</span></h3>
-    <div class="teams" id="oppTeams"></div>
-    <div class="menu-actions">
-      <button id="startBtn">⚽ ابدأ المباراة</button>
-      <button id="randomBtn" class="secondary">🎲 مباراة عشوائية</button>
+    <div class="vs-bar">
+      <button class="vs-arrow" id="arrowYour" title="الفريق السابق">‹</button>
+      <div class="plate your" id="plateYour" title="انقر لتغيير فريقك">
+        <div class="shield" id="shieldYour"><span>À</span></div>
+        <div><div class="plate-name" id="plateYourName">الأهلي</div><div class="plate-sub">🟡 فريقك</div></div>
+      </div>
+      <div class="vs-mid">SELECT TEAM<div>اختر الفريقين</div></div>
+      <div class="plate opp" id="plateOpp" title="انقر لتغيير الخصم">
+        <div class="shield" id="shieldOpp"><span>Z</span></div>
+        <div><div class="plate-name" id="plateOppName">الزمالك</div><div class="plate-sub">🔴 الخصم</div></div>
+      </div>
+      <button class="vs-arrow" id="arrowOpp" title="الخصم التالي">›</button>
     </div>
+
+    <div class="squad-wrap">
+      <div class="pitch-wrap">
+        <div class="formation-badge">4-3-3</div>
+        <div class="pitch-card">
+          <div class="pitch-inner"></div><div class="pitch-mid"></div><div class="pitch-circle"></div>
+          <div class="pitch-box top"></div><div class="pitch-box bottom"></div>
+          <div id="pitchSquad"></div>
+        </div>
+      </div>
+      <div class="side-cards">
+        <div>
+          <div class="side-title">COACH المدرب</div>
+          <div class="coach-card"><div class="fav">🧔🏽</div><div class="pname">المدير الفني</div></div>
+        </div>
+        <div>
+          <div class="side-title">GOALKEEPERS الحراس</div>
+          <div class="mini-row" id="gkRow"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subs-wrap">
+      <div class="subs-title">SUBSTITUTES — البدلاء</div>
+      <div class="subs" id="subRow"></div>
+    </div>
+
+    <div class="menu-actions">
+      <button id="backBtn" class="secondary">‹ مباراة عشوائية 🎲</button>
+      <button id="startBtn">▶ ابدأ المباراة ⚽</button>
+    </div>
+
     <h3>📊 جدول الدوري المصري</h3>
     <div id="leagueTable"></div>
     <div class="menu-actions"><button id="resetLeagueBtn" class="secondary">مسح الجدول</button></div>
@@ -465,38 +564,76 @@ function buildPerson(o){
   var shortsM = new THREE.MeshStandardMaterial({ color:o.shorts, roughness:0.9 });
   var skin = new THREE.MeshStandardMaterial({ color:o.skin, roughness:0.7 });
   var sockM = new THREE.MeshStandardMaterial({ color:o.socks, roughness:0.9 });
-  var bootM = new THREE.MeshStandardMaterial({ color:0x181818, roughness:0.5 });
+  var bootM = new THREE.MeshStandardMaterial({ color:o.bootColor || 0x181818, roughness:0.45 });
   var g = new THREE.Group();
   function box(w,h,d,mat,x,y,z){
     var m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
     m.position.set(x,y,z); m.castShadow = true; g.add(m); return m;
   }
-  box(0.62, 0.66, 0.34, jersey, 0, 1.30, 0);
+  box(0.56, 0.68, 0.30, jersey, 0, 1.30, 0);
   var stripeMat = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.8 });
-  var stripeMesh = box(0.64, 0.13, 0.36, stripeMat, 0, 1.43, 0);
+  var stripeMesh = box(0.58, 0.13, 0.32, stripeMat, 0, 1.43, 0);
   stripeMesh.visible = false;
-  box(0.58, 0.32, 0.32, shortsM, 0, 0.90, 0);
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 18), skin);
-  head.position.set(0, 1.80, 0); head.castShadow = true; g.add(head);
-  var hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.178, 24, 12, 0, Math.PI*2, 0, Math.PI*0.55),
-    new THREE.MeshStandardMaterial({ color:0x2a1c10, roughness:1 })
-  );
-  hair.position.set(0, 1.835, 0); g.add(hair);
-  if(o.face){
-    var eyeM = new THREE.MeshBasicMaterial({ color:0x111111 });
-    [-0.06, 0.06].forEach(function(x){
-      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), eyeM);
-      eye.position.set(x, 1.82, 0.155); g.add(eye);
+  var collar = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.028, 8, 20), stripeMat);
+  collar.rotation.x = Math.PI/2;
+  collar.position.set(0, 1.63, 0);
+  g.add(collar);
+  box(0.54, 0.34, 0.30, shortsM, 0, 0.89, 0);
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 24, 18), skin);
+  head.position.set(0, 1.81, 0); head.scale.set(0.92, 1.12, 0.98); head.castShadow = true; g.add(head);
+  [-1, 1].forEach(function(s){
+    var ear = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), skin);
+    ear.position.set(0.155*s, 1.80, 0); g.add(ear);
+  });
+  var hairMat = new THREE.MeshStandardMaterial({ color:o.hairColor || 0x1c1410, roughness:1 });
+  if(o.hairStyle === 1){
+    // curly hair: clustered spheres
+    var mainHair = new THREE.Mesh(new THREE.SphereGeometry(0.175, 18, 12), hairMat);
+    mainHair.position.set(0, 1.90, -0.01); mainHair.scale.set(1.05, 0.78, 1.05); g.add(mainHair);
+    for(var ci=0;ci<7;ci++){
+      var ca = ci/7 * Math.PI*2;
+      var curl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), hairMat);
+      curl.position.set(Math.cos(ca)*0.11, 1.96 + (ci%2)*0.03, Math.sin(ca)*0.11 - 0.01);
+      g.add(curl);
+    }
+  }else if(o.hairStyle === 2){
+    var bunHair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.172, 20, 12, 0, Math.PI*2, 0, Math.PI*0.52), hairMat);
+    bunHair.position.set(0, 1.86, -0.015); bunHair.scale.set(0.95, 0.9, 0.95); g.add(bunHair);
+    var bun = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), hairMat);
+    bun.position.set(0, 2.0, -0.13); g.add(bun);
+  }else{
+    var hair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.172, 20, 12, 0, Math.PI*2, 0, Math.PI*0.5), hairMat);
+    hair.position.set(0, 1.865, -0.01); hair.scale.set(0.95, 0.9, 0.98); g.add(hair);
+  }
+  if(o.face !== false){
+    var whiteM = new THREE.MeshBasicMaterial({ color:0xffffff });
+    var pupilM = new THREE.MeshBasicMaterial({ color:0x111111 });
+    var mouthM = new THREE.MeshBasicMaterial({ color:0x5a2d20 });
+    [-1, 1].forEach(function(s){
+      var ew = new THREE.Mesh(new THREE.SphereGeometry(0.029, 10, 8), whiteM);
+      ew.position.set(0.062*s, 1.835, 0.145); ew.scale.set(1, 1, 0.5); g.add(ew);
+      var pu = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), pupilM);
+      pu.position.set(0.062*s, 1.835, 0.162); g.add(pu);
+      box(0.055, 0.013, 0.012, hairMat, 0.062*s, 1.878, 0.15);
     });
+    box(0.035, 0.07, 0.045, skin, 0, 1.79, 0.155); // nose
+    box(0.07, 0.014, 0.012, mouthM, 0, 1.715, 0.152); // mouth
+    if(o.beard){
+      var beard = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), hairMat);
+      beard.position.set(0, 1.685, 0.085); beard.scale.set(0.85, 0.75, 0.8); g.add(beard);
+    }
   }
   function leg(side){
     var pivot = new THREE.Group();
     pivot.position.set(0.16*side, 0.90, 0);
-    var thigh = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.44, 0.19), skin);
-    thigh.position.y = -0.22; thigh.castShadow = true; pivot.add(thigh);
-    var shin = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.42, 0.17), sockM);
-    shin.position.y = -0.62; shin.castShadow = true; pivot.add(shin);
+    var thigh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 0.18), skin);
+    thigh.position.y = -0.24; thigh.castShadow = true; pivot.add(thigh);
+    var shin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.16), sockM);
+    shin.position.y = -0.64; shin.castShadow = true; pivot.add(shin);
+    var band = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.05, 0.175), stripeMat);
+    band.position.y = -0.46; pivot.add(band);
     var boot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.13, 0.40), bootM);
     boot.position.set(0, -0.86, 0.07*o.toeDir); boot.castShadow = true; pivot.add(boot);
     g.add(pivot);
@@ -504,13 +641,23 @@ function buildPerson(o){
   }
   function arm(side){
     var pivot = new THREE.Group();
-    pivot.position.set(0.40*side, 1.52, 0);
-    var a = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.58, 0.17), jersey);
-    a.position.y = -0.29; a.castShadow = true; pivot.add(a);
+    pivot.position.set(0.37*side, 1.52, 0);
+    var sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.18), jersey);
+    sleeve.position.y = -0.17; sleeve.castShadow = true; pivot.add(sleeve);
+    for(var si=0;si<3;si++){
+      var stripe = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.035, 0.195), stripeMat);
+      stripe.position.y = -0.24 - si*0.06;
+      pivot.add(stripe);
+    }
+    var forearm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.30, 0.15), skin);
+    forearm.position.y = -0.49; forearm.castShadow = true; pivot.add(forearm);
     if(o.gloves){
-      var glove = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12),
+      var glove = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12),
         new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.4 }));
-      glove.position.y = -0.64; glove.castShadow = true; pivot.add(glove);
+      glove.position.y = -0.70; glove.scale.set(1, 1.15, 1); glove.castShadow = true; pivot.add(glove);
+    }else{
+      var hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), skin);
+      hand.position.y = -0.66; pivot.add(hand);
     }
     g.add(pivot);
     return pivot;
@@ -524,8 +671,19 @@ function buildPerson(o){
   return g;
 }
 
+var VARIATIONS = [
+  { skin:0xc68642, hairColor:0x14100c, hairStyle:1, beard:true,  bootColor:0xffd84a, face:true },
+  { skin:0xf1c27d, hairColor:0x2a1c10, hairStyle:0, beard:true,  bootColor:0x181818, face:true },
+  { skin:0x8d5524, hairColor:0x0d0d0d, hairStyle:1, beard:false, bootColor:0x3aa0e0, face:true },
+  { skin:0xe0ac84, hairColor:0x4a2f1a, hairStyle:2, beard:false, bootColor:0x181818, face:true },
+  { skin:0x6b4423, hairColor:0x14100c, hairStyle:0, beard:true,  bootColor:0xff5a8a, face:true },
+  { skin:0xffdbac, hairColor:0x6e5636, hairStyle:1, beard:false, bootColor:0x181818, face:true },
+  { skin:0xa0663a, hairColor:0x1c1410, hairStyle:2, beard:true,  bootColor:0x2ecc71, face:true },
+  { skin:0xd9a066, hairColor:0x2a1c10, hairStyle:0, beard:true,  bootColor:0x181818, face:true }
+];
 function makeEntity(opts){
-  var grp = buildPerson(opts.look);
+  var look = Object.assign({}, opts.look, VARIATIONS[(nextId - 1) % VARIATIONS.length]);
+  var grp = buildPerson(look);
   grp.position.copy(opts.pos);
   scene.add(grp);
   var e = {
@@ -540,7 +698,7 @@ function makeEntity(opts){
   return e;
 }
 
-var BLUE_KIT  = { jersey:0x1663b8, shorts:0xffffff, skin:0x8d5524, socks:0xffffff, gloves:false, face:false, toeDir:-1 };
+var BLUE_KIT  = { jersey:0x1663b8, shorts:0xffffff, skin:0x8d5524, socks:0xffffff, gloves:false, face:true, toeDir:-1 };
 var RED_KIT   = { jersey:0xd63a2f, shorts:0x181818, skin:0xf1c27d, socks:0xd63a2f, gloves:false, face:true,  toeDir:1 };
 var GK_BLUE   = { jersey:0xffc21c, shorts:0x181818, skin:0xf1c27d, socks:0x181818, gloves:true,  face:true,  toeDir:-1 };
 var GK_RED    = { jersey:0xff7a1a, shorts:0x181818, skin:0x8d5524, socks:0x181818, gloves:true,  face:true,  toeDir:1 };
@@ -575,7 +733,7 @@ function applyKit(ent, teamDef){
   ud.socksMats.forEach(function(m){ m.color.setHex(teamDef.socks); });
   if(ud.stripeMesh){
     ud.stripeMesh.visible = !!teamDef.stripe;
-    if(teamDef.stripe) ud.stripeMesh.material.color.setHex(teamDef.stripe);
+    ud.stripeMesh.material.color.setHex(teamDef.stripe ? teamDef.stripe : 0xffffff);
   }
 }
 function applyTeamKits(){
@@ -896,25 +1054,70 @@ function renderLeague(){
   html += '</table>';
   $('leagueTable').innerHTML = html;
 }
-function renderTeamPickers(){
-  function chips(selectedId){
-    return TEAMS.map(function(t){
-      var css = '#' + ('000000' + t.jersey.toString(16)).slice(-6);
-      return '<div class="chip' + (t.id === selectedId ? ' selected' : '') + '" data-team="' + t.id + '">' +
-        '<span class="dot" style="background:' + css + '"></span>' + t.name + '</div>';
-    }).join('');
-  }
-  $('yourTeams').innerHTML = chips(yourTeamId);
-  $('oppTeams').innerHTML = chips(oppTeamId);
-  $('pickYour').textContent = teamById(yourTeamId).name;
-  $('pickOpp').textContent = teamById(oppTeamId).name;
-  document.querySelectorAll('#yourTeams .chip').forEach(function(ch){
-    ch.addEventListener('click', function(){ pickYourTeam(ch.getAttribute('data-team')); });
-  });
-  document.querySelectorAll('#oppTeams .chip').forEach(function(ch){
-    ch.addEventListener('click', function(){ pickOppTeam(ch.getAttribute('data-team')); });
-  });
+var AVATARS = ['🧔🏽','👨🏽‍🦱','👨🏻','🧔🏿','👨🏾','🧔🏻','👨🏿‍🦱','🧑🏽','👨🏼','🧔🏾','👨🏽'];
+var STARTERS = [ // 4-3-3 on the mini pitch: {number, x%, y%} (top = attack)
+  { n:9,  x:50, y:13 }, { n:7,  x:22, y:17 }, { n:11, x:78, y:17 },
+  { n:8,  x:28, y:39 }, { n:6,  x:50, y:37 }, { n:10, x:72, y:39 },
+  { n:2,  x:14, y:61 }, { n:4,  x:38, y:64 }, { n:5,  x:62, y:64 }, { n:3, x:86, y:61 },
+  { n:1,  x:50, y:85, gk:true }
+];
+function cssColor(hex){ return '#' + ('000000' + hex.toString(16)).slice(-6); }
+function isLight(hex){
+  var r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
+  return (0.299*r + 0.587*g + 0.114*b) > 185;
 }
+function playerCardHTML(p, kitCss, avatarIdx){
+  var kit = p.gk ? '#3aa0e0' : kitCss;
+  return '<div class="pcard" style="left:' + p.x + '%;top:' + p.y + '%">' +
+    '<div class="fav">' + AVATARS[avatarIdx % AVATARS.length] + '</div>' +
+    '<div class="kitbar" style="background:' + kit + '"></div>' +
+    '<div class="pname">' + p.n + '</div></div>';
+}
+function miniCardHTML(num, kitCss, avatarIdx){
+  return '<div class="minicard"><div class="fav">' + AVATARS[avatarIdx % AVATARS.length] + '</div>' +
+    '<div class="kitbar" style="background:' + kitCss + '"></div>' +
+    '<div class="pname">' + num + '</div></div>';
+}
+function renderTeamPickers(){
+  var y = teamById(yourTeamId), o = teamById(oppTeamId);
+  var plates = [
+    ['plateYour', 'shieldYour', 'plateYourName', y],
+    ['plateOpp', 'shieldOpp', 'plateOppName', o]
+  ];
+  plates.forEach(function(cfg){
+    var plate = $(cfg[0]);
+    plate.style.background = 'linear-gradient(135deg,' + cssColor(cfg[3].jersey) + ',#00000066)';
+    plate.style.color = isLight(cfg[3].jersey) ? '#14202a' : '#ffffff';
+    var sh = $(cfg[1]);
+    sh.style.color = cssColor(cfg[3].stripe ? cfg[3].stripe : (isLight(cfg[3].jersey) ? 0xc8102e : cfg[3].jersey));
+    sh.querySelector('span').textContent = cfg[3].id.charAt(0).toUpperCase();
+    $(cfg[2]).textContent = cfg[3].name;
+  });
+  var kit = cssColor(y.jersey);
+  $('pitchSquad').innerHTML = STARTERS.map(function(p, i){ return playerCardHTML(p, kit, i); }).join('');
+  $('gkRow').innerHTML = [1, 12, 16].map(function(n, i){ return miniCardHTML(n, '#3aa0e0', i + 3); }).join('');
+  $('subRow').innerHTML = [13, 14, 15, 17, 18, 19, 20].map(function(n, i){ return miniCardHTML(n, kit, i + 5); }).join('');
+}
+function cycleTeam(which){
+  function idx(id){
+    for(var i=0;i<TEAMS.length;i++) if(TEAMS[i].id === id) return i;
+    return 0;
+  }
+  if(which === 'you'){
+    var ni = (idx(yourTeamId) + 1) % TEAMS.length;
+    if(TEAMS[ni].id === oppTeamId) ni = (ni + 1) % TEAMS.length;
+    yourTeamId = TEAMS[ni].id;
+  }else{
+    var oi = (idx(oppTeamId) + 1) % TEAMS.length;
+    if(TEAMS[oi].id === yourTeamId) oi = (oi + 1) % TEAMS.length;
+    oppTeamId = TEAMS[oi].id;
+  }
+  afterTeamPick();
+}
+$('arrowYour').addEventListener('click', function(){ cycleTeam('you'); });
+$('plateYour').addEventListener('click', function(){ cycleTeam('you'); });
+$('arrowOpp').addEventListener('click', function(){ cycleTeam('opp'); });
+$('plateOpp').addEventListener('click', function(){ cycleTeam('opp'); });
 function afterTeamPick(){
   saveJSON('egyptLeagueTeams.v1', { you: yourTeamId, opp: oppTeamId });
   applyTeamKits();
@@ -939,7 +1142,7 @@ function showMenu(){
 }
 $('menuBtn').addEventListener('click', function(){ ensureAudio(); showMenu(); });
 $('startBtn').addEventListener('click', function(){ ensureAudio(); window.restartMatch(); });
-$('randomBtn').addEventListener('click', function(){
+$('backBtn').addEventListener('click', function(){
   var i = (Math.random()*TEAMS.length)|0;
   var j = (Math.random()*TEAMS.length)|0;
   if(j === i) j = (j+1) % TEAMS.length;
