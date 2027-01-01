@@ -2554,11 +2554,11 @@
 
       function spawnEnemy() {
         const lane = Math.floor(Math.random() * LANE_X.length);
-        const tooClose = enemies.some(e => e.userData.lane === lane && e.position.z > -55);
+        const tooClose = enemies.some(e => e.userData.lane === lane && e.position.z > -38);
         if (tooClose) return;
 
         // Difficulty ramps clearly from easy -> hard as level increases (standalone levels).
-        const difficulty = Math.min(1, Math.pow((level - 1) / 42, 0.85) + (score / 320) + 0.12);
+        const difficulty = Math.min(1, Math.pow((level - 1) / 24, 0.8) + (score / 170) + 0.30);
 
         const pick = pickTrafficCar();
         const car = makeBMWCar({
@@ -2569,29 +2569,29 @@
         car.position.set(LANE_X[lane], 0, -95 - Math.random() * 14);
         car.userData.lane = lane;
         car.userData.targetX = LANE_X[lane];
-        car.userData.speedOffset = 0.42 + Math.random() * (0.36 + difficulty * 0.45); // faster traffic
+        car.userData.speedOffset = 0.55 + Math.random() * (0.42 + difficulty * 0.5); // faster traffic
         car.userData.passed = false;
-        car.userData.swerve = Math.random() < Math.min(0.68, 0.10 + difficulty * 0.62);
-        car.userData.swerveTimer = 0.7 + Math.random() * 1.4;
+        car.userData.swerve = Math.random() < Math.min(0.85, 0.22 + difficulty * 0.7);
+        car.userData.swerveTimer = 0.45 + Math.random() * 1.1;
         car.userData.meta = pick;
         scene.add(car);
         enemies.push(car);
 
         // Second car (ramps in)
-        if (Math.random() < Math.min(0.9, 0.15 + difficulty * 0.85)) {
+        if (Math.random() < Math.min(0.97, 0.38 + difficulty * 0.62)) {
           const otherLanes = LANE_X.map((_, li) => li).filter(l => l !== lane);
           const lane2 = otherLanes[Math.floor(Math.random() * otherLanes.length)];
-          const tooClose2 = enemies.some(e => e.userData.lane === lane2 && e.position.z > -70);
+          const tooClose2 = enemies.some(e => e.userData.lane === lane2 && e.position.z > -52);
           if (!tooClose2) {
             const pick2 = pickTrafficCar();
             const car2 = makeBMWCar({ bodyColor: pick2.color, isPlayer: false, style: pick2.style });
             car2.position.set(LANE_X[lane2], 0, -118 - Math.random() * 22);
             car2.userData.lane = lane2;
             car2.userData.targetX = LANE_X[lane2];
-            car2.userData.speedOffset = 0.42 + Math.random() * (0.36 + difficulty * 0.45);
+            car2.userData.speedOffset = 0.55 + Math.random() * (0.42 + difficulty * 0.5);
             car2.userData.passed = false;
-            car2.userData.swerve = Math.random() < Math.min(0.62, 0.08 + difficulty * 0.58);
-            car2.userData.swerveTimer = 0.7 + Math.random() * 1.5;
+            car2.userData.swerve = Math.random() < Math.min(0.8, 0.18 + difficulty * 0.65);
+            car2.userData.swerveTimer = 0.45 + Math.random() * 1.2;
             car2.userData.meta = pick2;
             scene.add(car2);
             enemies.push(car2);
@@ -2599,7 +2599,7 @@
         }
 
         // Third car at higher difficulty (leaves one tight gap)
-        if (difficulty > 0.08 && Math.random() < Math.min(0.68, (difficulty - 0.04) * 0.85)) {
+        if (difficulty > 0.03 && Math.random() < Math.min(0.85, 0.15 + difficulty * 0.85)) {
           const used = new Set(enemies.filter(e => e.position.z < -55).map(e => e.userData.lane));
           const freeLane = LANE_X.map((_, li) => li).find(l => !used.has(l));
           if (freeLane !== undefined) {
@@ -2608,10 +2608,10 @@
             car3.position.set(LANE_X[freeLane], 0, -150 - Math.random() * 18);
             car3.userData.lane = freeLane;
             car3.userData.targetX = LANE_X[freeLane];
-            car3.userData.speedOffset = 0.46 + Math.random() * (0.34 + difficulty * 0.4);
+            car3.userData.speedOffset = 0.60 + Math.random() * (0.40 + difficulty * 0.45);
             car3.userData.passed = false;
-            car3.userData.swerve = Math.random() < Math.min(0.52, 0.06 + difficulty * 0.5);
-            car3.userData.swerveTimer = 0.9 + Math.random() * 1.4;
+            car3.userData.swerve = Math.random() < Math.min(0.72, 0.14 + difficulty * 0.6);
+            car3.userData.swerveTimer = 0.55 + Math.random() * 1.1;
             car3.userData.meta = pick3;
             scene.add(car3);
             enemies.push(car3);
@@ -4738,9 +4738,9 @@
         if (spawnTimer <= 0) {
           if (speed > 4) spawnEnemy();
           // Easy at level 1, ramps to hard. (More cars, faster spawns.)
-          const difficulty = Math.min(1, Math.pow((level - 1) / 42, 0.85) + (score / 320) + 0.12);
-          const base = Math.max(0.07, 0.62 - difficulty * 0.48); // harder: denser traffic sooner
-          spawnTimer = base + Math.random() * Math.max(0.04, 0.24 - difficulty * 0.18);
+          const difficulty = Math.min(1, Math.pow((level - 1) / 24, 0.8) + (score / 170) + 0.30);
+          const base = Math.max(0.04, 0.42 - difficulty * 0.32); // very hard: dense traffic from the start
+          spawnTimer = base + Math.random() * Math.max(0.02, 0.16 - difficulty * 0.12);
         }
 
         // Move enemies and check collisions
@@ -4765,7 +4765,7 @@
                   break;
                 }
               }
-              e.userData.swerveTimer = 1.2 + Math.random() * 1.8;
+              e.userData.swerveTimer = 0.55 + Math.random() * 1.1;
             }
           }
 
@@ -4779,7 +4779,7 @@
           // Collision (AABB-ish in lane space)
           const dz = Math.abs(e.position.z - player.position.z);
           const dxp = Math.abs(e.position.x - player.position.x);
-          if (dz < 2.7 && dxp < 1.35) {
+          if (dz < 2.9 && dxp < 1.5) {
             gameOver();
             return;
           }
