@@ -711,7 +711,7 @@
     <div class="landing">
       <section class="hero-panel">
         <img class="game-logo" src="game-logo.svg" alt="BMW Turbo Lane logo" style="width:min(360px,92%);height:auto;display:block;margin:0 auto 12px;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.55));">
-        <div style="font-size:26px;font-weight:900;color:#ffd83d;text-shadow:0 0 18px rgba(255,200,40,0.85),0 3px 8px rgba(0,0,0,0.6);margin-bottom:4px;">🎉 HAPPY NEW YEAR 2027 🎆</div>
+        <div id="newYearBanner" style="font-size:26px;font-weight:900;color:#ffd83d;text-shadow:0 0 18px rgba(255,200,40,0.85),0 3px 8px rgba(0,0,0,0.6);margin-bottom:4px;">🎉 HAPPY NEW YEAR 2027 🎆</div>
         <h1>BMW <span>TURBO LANE</span></h1>
         <p class="landing-sub">Pick your BMW, choose any level, and beat it alone. Each level is its own run with its own goal — clear it to unlock the next one.</p>
         <div class="landing-badge">Adam Town Drive &nbsp;&middot;&nbsp; 0-300 km/h &nbsp;&middot;&nbsp; Medium Speed &nbsp;&middot;&nbsp; Levels 1-9000 &nbsp;&middot;&nbsp; 13B Cars (1890-2027) &nbsp;&middot;&nbsp; Parking Bonus &nbsp;&middot;&nbsp; 2027</div>
@@ -1122,7 +1122,12 @@
       sun.shadow.normalBias = 0.02;
       scene.add(sun);
 
-      // ---------- Happy New Year 2027 celebration (fireworks over Adam Town) ----------
+      // ---------- Happy New Year 2027 celebration (fireworks over Adam Town, for 2 days only) ----------
+      const NY_END_DATE = '2027-01-03';
+      function nyDateStr(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      const newYearOn = nyDateStr(new Date()) < NY_END_DATE;
       let newYearFireworks = null;
       function makeNewYearFireworks() {
         const group = new THREE.Group();
@@ -1152,7 +1157,18 @@
         scene.add(group);
         return group;
       }
-      newYearFireworks = makeNewYearFireworks();
+      if (newYearOn) { newYearFireworks = makeNewYearFireworks(); }
+      else {
+        const bannerEl = document.getElementById('newYearBanner');
+        if (bannerEl) bannerEl.remove();
+      }
+      setInterval(function () {
+        if (nyDateStr(new Date()) >= NY_END_DATE) {
+          if (newYearFireworks) { scene.remove(newYearFireworks); newYearFireworks = null; }
+          const bannerEl2 = document.getElementById('newYearBanner');
+          if (bannerEl2) bannerEl2.remove();
+        }
+      }, 30000);
       function updateNewYearFireworks(dt) {
         if (!newYearFireworks) return;
         newYearFireworks.children.forEach(function (pts) {
@@ -4127,7 +4143,7 @@
       }
 
       function startGame(startLevel = level) {
-        setTimeout(function () { showLevelToast('🎆 Happy New Year 2027! 🎉'); }, 350);
+        if (newYearOn) setTimeout(function () { showLevelToast('🎆 Happy New Year 2027! 🎉'); }, 350);
         level = Math.min(MAX_LEVEL, Math.max(1, Math.floor(startLevel)));
         pendingNextLevel = Math.min(MAX_LEVEL, level + 1);
         localStorage.setItem(STORAGE_LEVEL, String(level));
