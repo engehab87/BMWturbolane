@@ -96,6 +96,7 @@
   <div style="display:flex;gap:6px;pointer-events:auto">
     <button class="iconbtn" id="muteBtn" title="Sound (N)">🔊</button>
     <button class="iconbtn" id="langBtn" title="Language">ع</button>
+    <button class="iconbtn" id="camBtn" title="Camera (C)">📷</button>
     <button class="iconbtn" id="pauseBtn" title="Pause (Esc)">⏸</button>
   </div>
 </div>
@@ -106,6 +107,7 @@
 </div>
 
 <div id="toast"></div>
+<div id="camModeName" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:13;background:rgba(8,12,22,.8);border:1px solid rgba(56,189,248,.5);border-radius:999px;padding:5px 14px;font-size:12px;font-weight:800;color:#9eeaff;pointer-events:none">📷 Chase</div>
 
 <div id="touchControls">
   <div class="tgroup">
@@ -1510,11 +1512,50 @@
     $('raceInfo').textContent='⏱ '+formatTime(elapsed)+' · '+(race.rivals.length?Math.min(100,Math.floor(playerRaceTotal/(raceLen*2)*100)):0)+'%';
   }
 
-  // ---------- Camera ----------
-  let camMode=0; const CAM_NAMES=['Chase','Driver','Cinematic'];
-  function cycleCamera(){ camMode=(camMode+1)%3; $('camModeName').textContent=CAM_NAMES[camMode]; }
+  // ---------- Camera (Chase / Driver / Cinematic / Top / Photo) ----------
+  let camMode=0; const CAM_NAMES=['Chase','Driver','Cinematic','Top','Photo'];
   const camPos=new THREE.Vector3(0,6,16), camLook=new THREE.Vector3();
   let cineAngle=0;
+  let photoYaw=0.6, photoPitch=0.32, photoDist=12, photoDown=false, photoLastX=0, photoLastY=0, photoPinch=0;
+  function setCamMode(m){
+    camMode=((m%CAM_NAMES.length)+CAM_NAMES.length)%CAM_NAMES.length;
+    const el=$('camModeName'); if(el) el.textContent='📷 '+CAM_NAMES[camMode];
+    if(camMode===4) photoYaw=playerState.yaw+Math.PI+0.6;
+  }
+  function cycleCamera(){ setCamMode(camMode+1); }
+  const camPointer={};
+  renderer.domElement.addEventListener('pointerdown',e=>{
+    if(camMode!==4) return;
+    camPointer[e.pointerId]={x:e.clientX,y:e.clientY};
+    photoDown=true; photoLastX=e.clientX; photoLastY=e.clientY;
+    try{ renderer.domElement.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  renderer.domElement.addEventListener('pointermove',e=>{
+    if(camMode!==4||!photoDown) return;
+    const ids=Object.keys(camPointer);
+    if(ids.length>=2){
+      camPointer[e.pointerId]={x:e.clientX,y:e.clientY};
+      const pa=camPointer[ids[0]], pb=camPointer[ids[1]];
+      const d=Math.hypot(pa.x-pb.x,pa.y-pb.y);
+      if(photoPinch>0) photoDist=clamp(photoDist+(photoPinch-d)*0.03,4,42);
+      photoPinch=d;
+      return;
+    }
+    photoYaw-=(e.clientX-photoLastX)*0.005;
+    photoPitch=clamp(photoPitch+(e.clientY-photoLastY)*0.004,0.05,1.35);
+    photoLastX=e.clientX; photoLastY=e.clientY;
+  });
+  function endPhotoPointer(e){
+    delete camPointer[e.pointerId];
+    if(Object.keys(camPointer).length===0){ photoDown=false; photoPinch=0; }
+  }
+  renderer.domElement.addEventListener('pointerup',endPhotoPointer);
+  renderer.domElement.addEventListener('pointercancel',endPhotoPointer);
+  renderer.domElement.addEventListener('wheel',e=>{
+    if(camMode!==4) return;
+    e.preventDefault();
+    photoDist=clamp(photoDist+Math.sign(e.deltaY)*1.4,4,42);
+  },{passive:false});
   function updateCamera(dt){
     const fwd=new THREE.Vector3(Math.sin(playerState.yaw),0,Math.cos(playerState.yaw));
     const right=new THREE.Vector3(fwd.z,0,-fwd.x);
@@ -1531,13 +1572,23 @@
       const off=new THREE.Vector3(Math.sin(cineAngle)*9,2.2,Math.cos(cineAngle)*9);
       targetPos=playerPos.clone().add(off);
       targetLook=playerPos.clone().add(new THREE.Vector3(0,0.9,0));
+    } else if(camMode===3){
+      targetPos=playerPos.clone().add(new THREE.Vector3(0,42,0.01));
+      targetLook=playerPos.clone();
+      targetLook.y=0;
+    } else if(camMode===4){
+      targetPos=playerPos.clone().add(new THREE.Vector3(
+        Math.sin(photoYaw)*Math.cos(photoPitch)*photoDist,
+        Math.sin(photoPitch)*photoDist+0.6,
+        Math.cos(photoYaw)*Math.cos(photoPitch)*photoDist));
+      targetLook=playerPos.clone().add(new THREE.Vector3(0,0.9,0));
     } else {
       targetPos=playerPos.clone().addScaledVector(fwd,-9.5); targetPos.y=3.6;
       targetLook=playerPos.clone().addScaledVector(fwd,7); targetLook.y=1.0;
     }
     const dynFov=62+Math.min(12,Math.abs(playerState.speed)/34*12);
     if(Math.abs(camera.fov-dynFov)>0.05){ camera.fov+=(dynFov-camera.fov)*Math.min(1,dt*3); camera.updateProjectionMatrix(); }
-    camPos.lerp(targetPos,Math.min(1,dt*(camMode===1?30:4.2)));
+    camPos.lerp(targetPos,Math.min(1,dt*(camMode===1?30:(camMode===4?18:4.2))));
     camLook.lerp(targetLook,Math.min(1,dt*7));
     camera.position.copy(camPos);
     camera.lookAt(camLook);
@@ -1675,6 +1726,7 @@
   $('againBtn').addEventListener('click',()=>{ $('resultsOverlay').classList.add('hidden'); startRace(); });
   $('resultsMenuBtn').addEventListener('click',()=>{ $('resultsOverlay').classList.add('hidden'); goMenu(); });
   $('pauseBtn').addEventListener('click',()=>{ initAudio(); if(state==='paused')resumeGame(); else pauseGame(); });
+  $('camBtn').addEventListener('click',()=>{ initAudio(); cycleCamera(); showToast('📷 Camera: '+CAM_NAMES[camMode]); });
   $('langBtn').addEventListener('click',()=>setLang(lang==='ar'?'en':'ar'));
   $('langBtn2').addEventListener('click',()=>setLang(lang==='ar'?'en':'ar'));
 
