@@ -121,7 +121,7 @@
   </div>
 </div>
 
-<div id="cornerNote" data-i18n="corner">W/↑ gas · S/↓ brake · A/D steer · Shift turbo · Space handbrake · H horn · C camera · Esc pause</div>
+<div id="cornerNote" data-i18n="corner">W/↑ gas · S/↓ brake/stop · A/D steer · Shift turbo · Space handbrake · H horn · C camera · Esc pause · ⛽ $200 Cash/Visa (V)</div>
 
 <!-- START -->
 <div class="overlay" id="startOverlay">
@@ -189,13 +189,13 @@
   // ---------- Language (EN / AR, RTL-aware) ----------
   const I18N = {
     en:{ speed:'Speed', fuel:'Fuel', damage:'Damage', money:'Money', freeDrive:'Free drive · Adam Town', maplabel:'🗺 ADAM TOWN · ⛽ petrol',
-      corner:'W/↑ gas · S/↓ brake · A/D steer · Shift turbo · Space handbrake · H horn · C camera · Esc pause',
+      corner:'W/↑ gas · S/↓ brake/stop · A/D steer · Shift turbo · Space handbrake · H horn · C camera · Esc pause · ⛽ $200 Cash/Visa',
       tagline:'Real 3D driving in Adam Town — race the league, earn money, refuel and repair.',
       play:'▶ Play — Free Drive', league:'🏁 Racing League', chooseCar:'Choose your car', chooseColor:'Choose colour',
       howtoTitle:'How to Play', howtoText:'W/↑ gas · S/↓ brake · A/D or ←/→ steer · Shift turbo (uses fuel) · Space handbrake/drift · R reverse · H horn · C camera · Esc pause\nDrive into a petrol station, stop at a pump to refuel & repair. Collect gold coins. In races: 2 laps, follow the green arrows, first to finish wins prize money and league points.',
       paused:'Paused', resume:'Resume', restart:'Restart', quit:'Main Menu', racer:'Racer', time:'Time', points:'Points', raceAgain:'Race Again' },
     ar:{ speed:'السرعة', fuel:'الوقود', damage:'الضرر', money:'المال', freeDrive:'قيادة حرة · مدينة آدم', maplabel:'🗺 مدينة آدم · ⛽ بنزين',
-      corner:'W/↑ بنزين · S/↓ فرامل · A/D توجيه · Shift تيربو · مسافة فرامل يد · H بوق · C كاميرا · Esc إيقاف',
+      corner:'W/↑ بنزين · S/↓ فرامل/توقف · A/D توجيه · Shift تيربو · مسافة فرامل يد · H بوق · C كاميرا · Esc إيقاف · ⛽ 200$ كاش/فيزا',
       tagline:'قيادة ثلاثية الأبعاد حقيقية في مدينة آدم — نافس في الدوري، اكسب المال، وعبّئ الوقود وأصلح.',
       play:'▶ العب — قيادة حرة', league:'🏁 دوري السباقات', chooseCar:'اختر سيارتك', chooseColor:'اختر اللون',
       howtoTitle:'طريقة اللعب', howtoText:'W/↑ بنزين · S/↓ فرامل · A/D أو الأسهم توجيه · Shift تيربو (يستهلك وقود) · مسافة فرامل يد/دريفت · R رجوع · H بوق · C كاميرا · Esc إيقاف\nادخل محطة الوقود وتوقف عند المضخة للتعبئة والإصلاح. اجمع العملات الذهبية. في السباقات: لفتان، اتبع الأسهم الخضراء، والأول يفوز بالجائزة والنقاط.',
@@ -819,8 +819,10 @@
       const orb=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.02,0.015),new THREE.MeshBasicMaterial({color:0xffa126})); orb.position.set(sign*0.05,-0.045,0.04); hg.add(orb);
       const tg=new THREE.Group(); tg.position.set(sign*W*0.31,topY-0.05,rearZ-0.03); tg.rotation.y=-sign*0.35; car.add(tg);
       const tb=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.13,0.06),new THREE.MeshStandardMaterial({color:0x3a0a0d,roughness:.3})); tb.castShadow=true; tg.add(tb);
-      const tl1=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.03,0.015),new THREE.MeshBasicMaterial({color:0xff2f3a})); tl1.position.set(0,0.03,-0.04); tg.add(tl1);
-      const tl2=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.09,0.015),new THREE.MeshBasicMaterial({color:0xff2f3a})); tl2.position.set(sign*0.2,-0.01,-0.04); tg.add(tl2);
+      const tlMat=new THREE.MeshBasicMaterial({color:0xff2f3a});
+      const tl1=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.03,0.015),tlMat); tl1.position.set(0,0.03,-0.04); tg.add(tl1);
+      const tl2=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.09,0.015),tlMat); tl2.position.set(sign*0.2,-0.01,-0.04); tg.add(tl2);
+      (car.userData.tailMats=car.userData.tailMats||[]).push(tlMat);
     });
     // exhausts
     const exCount = type==='sports'?2:1;
@@ -872,6 +874,9 @@
       car.userData.wheels.forEach(w=>{ w.rotation.x+=da; });
     };
     car.userData.setSteer=(a)=>{ car.userData.frontPivots.forEach(p=>{ p.rotation.y=a; }); };
+    car.userData.setBrakeLights=(on)=>{
+      (car.userData.tailMats||[]).forEach(m=>{ m.color.set(on?0xff5566:0xff2f3a); });
+    };
     return car;
   }
   const CAR_TYPES=[
@@ -1136,7 +1141,26 @@
       s.connect(f); f.connect(g); g.connect(masterGain); s.start(t); s.stop(t+dur+0.05); }catch(e){}
   }
   function playCoin(){ beep(990,0.09,'sine',0.14); beep(1320,0.16,'sine',0.12,0.07); }
-  function playHorn(){ beep(415,0.35,'square',0.10); beep(523,0.35,'square',0.08); }
+  function playHorn(){
+    // Real dual-tone car horn (400 Hz + 500 Hz, punchy attack)
+    if(!AC||muted) return;
+    try{
+      const t=AC.currentTime;
+      const out=AC.createGain();
+      out.gain.setValueAtTime(0.0001,t);
+      out.gain.exponentialRampToValueAtTime(0.22,t+0.015);
+      out.gain.setValueAtTime(0.22,t+0.28);
+      out.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
+      const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; f.Q.value=0.7;
+      [400,500].forEach(function(fr){
+        const o=AC.createOscillator(); o.type='square'; o.frequency.value=fr;
+        const g=AC.createGain(); g.gain.value=0.6;
+        o.connect(g); g.connect(f); o.start(t); o.stop(t+0.45);
+      });
+      f.connect(out); out.connect(masterGain);
+      if(navigator.vibrate) navigator.vibrate(60);
+    }catch(e){}
+  }
   function playCrash(){ noiseBurst(0.35,0.3,300); beep(90,0.3,'sine',0.2); }
   function playRefuel(){ beep(220,0.15,'sine',0.08); }
   const musicNotes=[261.6,293.7,329.6,392,440,392,329.6,293.7,261.6,329.6,392,523.3];
@@ -1222,29 +1246,49 @@
   function saveMoney(){ localStorage.setItem('adamCash',String(Math.floor(playerState.money))); }
   function buyCarFeedback(){}
 
-  // ---------- Petrol ----------
+  // ---------- Petrol ($200 per unit, pay Cash 💵 or Visa 💳) ----------
+  const FUEL_PRICE=200, REPAIR_PRICE=200, VISA_FEE=0.03;
+  let payMethod=localStorage.getItem('adamPayMethod')||'cash';
   let refuelToastCd=0;
+  function payCost(amount){
+    // returns true if affordable via chosen method; cash checks balance, Visa always approves (fee added)
+    if(payMethod==='visa') return true;
+    return playerState.money>=amount;
+  }
+  function charge(amount){
+    const total=payMethod==='visa'?amount*(1+VISA_FEE):amount;
+    playerState.money-=total;
+    return total;
+  }
   function updatePetrol(dt){
     refuelToastCd-=dt;
     const near=petrolZones.find(z=>Math.hypot(playerPos.x-z.x,playerPos.z-z.z)<z.r);
     if(!near) return;
-    if(Math.abs(playerState.speed)>0.6) return;
     let acted=false;
-    if(playerState.fuel<99.5 && playerState.money>=8){
-      const add=Math.min(30*dt,99.5-playerState.fuel,playerState.money/8);
-      if(add>0){ playerState.fuel+=add; playerState.money-=add*8; acted=true; }
+    const stoppedHard = Math.abs(playerState.speed)<0.6 && !input.gas && !input.turbo;
+    if(!stoppedHard){
+      if(refuelToastCd<=0){ refuelToastCd=2; showToast(lang==='ar'?'⛽ توقف عند المضخة للدفع':'⛽ Stop at the pump to pay'); }
+      return;
     }
-    if(playerState.damage>0.5 && playerState.money>=15){
-      const fix=Math.min(25*dt,playerState.damage,playerState.money/15);
-      if(fix>0){ playerState.damage-=fix; playerState.money-=fix*15; acted=true; }
+    if(playerState.fuel<99.5){
+      const need=99.5-playerState.fuel;
+      const affordable = payMethod==='visa' ? need : Math.min(need, Math.floor(playerState.money/FUEL_PRICE));
+      const add=Math.min(40*dt, affordable);
+      if(add>0){ const cost=charge(add*FUEL_PRICE); playerState.fuel+=add; acted=true; }
+    }
+    if(playerState.damage>0.5){
+      const needD=playerState.damage;
+      const affordableD = payMethod==='visa' ? needD : Math.min(needD, Math.floor(playerState.money/REPAIR_PRICE));
+      const fix=Math.min(35*dt, affordableD);
+      if(fix>0){ const cost=charge(fix*REPAIR_PRICE); playerState.damage-=fix; acted=true; }
     }
     if(acted){
       saveMoney();
-      if(refuelToastCd<=0){ refuelToastCd=2.5; showToast('⛽ Refuelling / repairing... $'+fmtMoney(playerState.money)); playRefuel(); }
+      if(refuelToastCd<=0){ refuelToastCd=2; showToast((payMethod==='visa'?'💳 Visa':'💵 Cash')+' ⛽ $'+fmtMoney(playerState.money)+' · Fuel '+Math.round(playerState.fuel)+'%'); playRefuel(); }
     } else if(refuelToastCd<=0){
       refuelToastCd=2.5;
-      if(playerState.fuel>=99.5&&playerState.damage<=0.5) showToast('✔ Full tank & repaired!');
-      else if(playerState.money<8) showToast(lang==='ar'?'لا يوجد مال كافٍ للوقود!':'Not enough money for fuel!');
+      if(playerState.fuel>=99.5&&playerState.damage<=0.5) showToast(lang==='ar'?'✔ ممتلئ ومُصلح! اضغط V لتبديل الدفع':'✔ Full tank & repaired! Press V to switch Cash/Visa');
+      else if(payMethod==='cash'&&playerState.money<FUEL_PRICE) showToast(lang==='ar'?'لا يوجد مال كافٍ! بدّل إلى فيزا V':'Not enough cash! Press V for Visa');
     }
   }
   function fmtMoney(n){ return Math.floor(n).toLocaleString('en-US'); }
@@ -1402,10 +1446,20 @@
         const boost=input.turbo?1.9:1;
         playerState.vel.addScaledVector(fwd,15*boost*dt);
       }
-      if(input.brake){
+      const brakingNow = input.brake || input.handbrake;
+      if(brakingNow){
+        // Strong, firm stops: brake lights glow and the engine note drops
         const fSpeed=playerState.vel.dot(fwd);
-        if(fSpeed>0.4) playerState.vel.addScaledVector(fwd,-34*dt);
-        else playerState.vel.addScaledVector(fwd,-10*dt); // brake becomes reverse at standstill
+        const brakePower = input.handbrake ? 46 : 38;
+        if(fSpeed>0.4) playerState.vel.addScaledVector(fwd,-brakePower*dt);
+        else if(!input.gas) {
+          // fully stopped: brake holds the car still (no creep, no auto-reverse)
+          playerState.vel.multiplyScalar(Math.max(0,1-10*dt));
+          if(Math.abs(fSpeed)<0.4) playerState.vel.addScaledVector(fwd,-fSpeed*Math.min(1,10*dt));
+        }
+        playerCar.userData.setBrakeLights(true);
+      } else {
+        playerCar.userData.setBrakeLights(false);
       }
       if(input.reverse&&!input.brake) playerState.vel.addScaledVector(fwd,-9*dt);
       if(input.handbrake){
@@ -1737,6 +1791,19 @@
     el.addEventListener('pointerdown',on); el.addEventListener('pointerup',off); el.addEventListener('pointerleave',off); el.addEventListener('pointercancel',off);
   }
   bindTouch('tLeft','left'); bindTouch('tRight','right'); bindTouch('tGas','gas'); bindTouch('tBrake','brake'); bindTouch('tTurbo','turbo');
+  let hornTouchBtn = document.getElementById('tHorn');
+  if (!hornTouchBtn) {
+    hornTouchBtn = document.createElement('button');
+    hornTouchBtn.id = 'tHorn';
+    hornTouchBtn.className = 'tbtn small';
+    hornTouchBtn.textContent = '📣';
+    hornTouchBtn.setAttribute('aria-label','Horn');
+    const tg = document.querySelector('#touchControls .tgroup:last-child');
+    if (tg) tg.insertBefore(hornTouchBtn, tg.firstChild);
+  }
+  hornTouchBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); initAudio(); playHorn(); hornTouchBtn.classList.add('active'); });
+  hornTouchBtn.addEventListener('pointerup', ()=>hornTouchBtn.classList.remove('active'));
+  hornTouchBtn.addEventListener('pointerleave', ()=>hornTouchBtn.classList.remove('active'));
 
   window.addEventListener('keydown',e=>{
     const tag=(e.target&&e.target.tagName)||'';
@@ -1753,6 +1820,7 @@
     }
     if(e.key==='c'||e.key==='C'){ cycleCamera(); return; }
     if(e.key==='h'||e.key==='H'){ playHorn(); return; }
+    if(e.key==='v'||e.key==='V'){ payMethod=payMethod==='visa'?'cash':'visa'; localStorage.setItem('adamPayMethod',payMethod); showToast(payMethod==='visa'?'💳 Visa — pay at pumps ($200/unit +3% fee)':'💵 Cash — pay at pumps ($200/unit)'); return; }
     if(e.key==='n'||e.key==='N'){ setMuted(!muted); return; }
   });
   window.addEventListener('keyup',e=>{ keys[e.key]=false; });
